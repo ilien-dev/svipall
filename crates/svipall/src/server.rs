@@ -4528,6 +4528,19 @@ impl SvipallServer {
                     substance: crate::substance::assess(&parts.text),
                 };
                 insert_quality(obj, &record);
+                // A page that arrived as navigation in a large document says so, and says what
+                // reads the rest. Said, not done: scrolling costs half a minute, and a login
+                // screen looks the same from here.
+                let shown = parts.text.chars().count();
+                if scroll_rounds(p) == 0
+                    && view.is_markup()
+                    && crate::steer::fills_on_scroll(shown, o.html.len())
+                {
+                    obj.insert(
+                        "note".into(),
+                        json!(crate::steer::unfilled_page(shown, o.html.len())),
+                    );
+                }
 
                 // Everything measured, for a caller weighing a source rather than reading it.
                 //
