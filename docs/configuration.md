@@ -17,6 +17,8 @@ browser environment. Successful delivery with full content quality and observed 
 promote an emulated route after two supporting observations. Repeated failures demote it and evidence
 expires after 24 hours. Routes that repeatedly fail are skipped for 30 minutes. The strongest
 allowed emulated probe stays available and a native fallback that keeps failing is paused too.
+That probe still goes first, but once it has met a fingerprint wall twice on an address the native
+route then read, it waits 4 seconds on the wall instead of `warm_wait_ms`, for the same 30 minutes.
 The current implementation also remembers classified fingerprint/hold walls for 30 minutes
 to avoid weaker probes when a headful route is permitted. Generic errors and native-only walls
 do not supply that evidence and a later delivery clears the marker on its route.

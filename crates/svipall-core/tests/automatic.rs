@@ -415,3 +415,40 @@ fn concurrent_visits_cannot_overdraw_the_window() {
     );
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn a_route_walled_twice_where_native_then_read_is_only_a_probe() {
+    use svipall_core::automatic::{probe_is_spent, Sample};
+    let row = |tier: &str, failures: f64, wall: Option<u64>| Sample {
+        tier: tier.into(),
+        successes: 0.0,
+        failures,
+        latency_ms: 20_000.0,
+        updated: 100,
+        fingerprint_wall: wall,
+    };
+    let rows = vec![
+        row("real", 2.0, Some(100)),
+        row("warm", 2.0, Some(100)),
+        row("native:warm", 0.0, None),
+    ];
+    assert!(probe_is_spent(&rows, "warm", 101));
+    assert!(probe_is_spent(&rows, "real", 101));
+    // The native route is never a probe: it is what reads the page.
+    assert!(!probe_is_spent(&rows, "native:warm", 101));
+    // Half an hour later nothing is known any more, and the route waits in full.
+    assert!(!probe_is_spent(&rows, "warm", 100 + 1800));
+    // One wall is not a habit.
+    let once = vec![row("warm", 1.0, Some(100)), row("native:warm", 0.0, None)];
+    assert!(!probe_is_spent(&once, "warm", 101));
+    // Failures that were not a fingerprint wall say nothing about waiting.
+    let errors = vec![row("warm", 3.0, None), row("native:warm", 0.0, None)];
+    assert!(!probe_is_spent(&errors, "warm", 101));
+    // Nothing read the page: the wait is the only chance there is, so it is kept.
+    let nobody = vec![
+        row("warm", 3.0, Some(100)),
+        row("native:warm", 2.0, Some(100)),
+    ];
+    assert!(!probe_is_spent(&nobody, "warm", 101));
+    assert!(!probe_is_spent(&[row("warm", 3.0, Some(100))], "warm", 101));
+}
