@@ -252,7 +252,8 @@ a spent session is retired rather than changing its face on every request.*
 - **Crawls that only fetch what moved**: `--since-last` compares sitemap `<lastmod>` against the
   page cache. A URL with no `lastmod` is fetched, because silence is not "unchanged".
 - **Politeness that adapts**: the gap between requests is tuned per domain from the host's own
-  latency and refusals, with a default one-second minimum. HTTP 429/503 stops escalation.
+  latency and refusals, with a default one-second minimum. HTTP 429/503 stops escalation,
+  unless what came with it is a vendor's challenge, which a browser tier is then asked to pass.
   A route that has answered with data, such as an API, a registry or a raw file host, gets a
   wider window and a shorter gap than a page, learned from what it served and not from a list.
   A host that declares its limit in its headers is asked at that pace, and a read that meets a

@@ -3973,7 +3973,18 @@ impl SvipallServer {
                     break;
                 }
             }
-            let rate_limited = matches!(o.status, 429 | 503);
+            // A challenge served as 401, 429 or 503 is a door a browser may pass, not the site
+            // asking for credentials or for a pause: it is climbed, and nothing is put on hold.
+            let challenged = matches!(o.status, 401 | 429 | 503)
+                && svipall_core::classify::refusal_is_a_challenge(
+                    o.status,
+                    &o.html,
+                    &PageView::new(&o.html, "")
+                        .typed(&o.content_type, &o.html)
+                        .on_the_wire(&o.headers, &o.cookies),
+                    bt.is_some(),
+                );
+            let rate_limited = matches!(o.status, 429 | 503) && !challenged;
             // Whether a limit met here is an API's: the route is known for data, or the refusal
             // itself is data. A read that left before its route had answered anybody was admitted
             // as a page and may be told otherwise since, so the lane is asked again; and a route
@@ -4045,6 +4056,7 @@ impl SvipallServer {
                     proxy.as_deref(),
                     &tier,
                     match o.status {
+                        _ if challenged => throttle::Outcome::Blocked,
                         429 | 503 => throttle::Outcome::RateLimited {
                             retry_after: o
                                 .header("retry-after")
@@ -4060,6 +4072,7 @@ impl SvipallServer {
                 // one failure of the same exit.
                 if let Some(exit) = proxy.as_deref() {
                     let v = match o.status {
+                        _ if challenged => Some(svipall_core::session::Verdict::Blocked),
                         429 | 503 => Some(svipall_core::session::Verdict::RateLimited),
                         401 | 403 | 407 => Some(svipall_core::session::Verdict::Blocked),
                         _ => None,
@@ -4244,7 +4257,7 @@ impl SvipallServer {
             }
             // What the route showed of itself, for the next visit's pace. A rate limit says
             // nothing either way, and neither does a page that is not there.
-            if !local && bt.is_none() && !matches!(o.status, 429 | 503) {
+            if !local && bt.is_none() && (challenged || !matches!(o.status, 429 | 503)) {
                 use svipall_core::lane::Served;
                 let served = if reason.is_some() {
                     (!matches!(
@@ -4391,7 +4404,7 @@ impl SvipallServer {
             self.record_h3_probe(h3_probe, &tier, &domain, reason.is_none());
             if automatic
                 && !rate_limited
-                && !matches!(o.status, 401 | 407)
+                && (challenged || !matches!(o.status, 401 | 407))
                 && !matches!(
                     kind,
                     WallKind::NotFound
@@ -4797,7 +4810,7 @@ impl SvipallServer {
             };
             attempts.push(format!("{}: {} ({}ms) -> {}", route, o.status, ms, reason));
             let terminal = rate_limited
-                || matches!(o.status, 401 | 407)
+                || (matches!(o.status, 401 | 407) && !challenged)
                 || matches!(
                     kind,
                     WallKind::NotFound
