@@ -273,6 +273,30 @@ pub fn remembered_failure(ago: u64, expires_in: u64) -> String {
     )
 }
 
+/// Less text than this, in at least [`APPLICATION_MARKUP`] of markup, is an application that
+/// has not shown its content yet.
+const UNFILLED_TEXT: usize = 3_000;
+const APPLICATION_MARKUP: usize = 100_000;
+
+/// Does this page look like a listing or an application that has not filled in?
+///
+/// Measured on a flight search and on two shops' result pages: a few thousand characters of
+/// navigation in several hundred kilobytes of markup, delivered without a word about it. The
+/// same addresses read with `scroll=auto` held the fares and the products.
+pub fn fills_on_scroll(text_chars: usize, markup_bytes: usize) -> bool {
+    text_chars < UNFILLED_TEXT && markup_bytes >= APPLICATION_MARKUP
+}
+
+/// What to do about a page that arrived as mostly navigation.
+pub fn unfilled_page(text_chars: usize, markup_bytes: usize) -> String {
+    format!(
+        "{text_chars} characters of text in {} KB of markup: a listing or an application that \
+         fills in as its scripts run and it is scrolled usually reads like this. \
+         web_fetch(url, scroll=\"auto\") renders the page and scrolls it until it stops growing.",
+        markup_bytes / 1000
+    )
+}
+
 /// A proxy that no tier could use.
 pub fn not_a_proxy(proxy: &str) -> Option<String> {
     let ok = ["http://", "https://", "socks5://", "socks5h://"]
@@ -305,6 +329,19 @@ pub const NO_SUCH_WATCH: &str = "no watch on that url; web_watch list shows the 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_of_navigation_in_a_large_document_is_told_to_scroll() {
+        // A flight search read by the first tier, and a shop's results read by a browser.
+        assert!(fills_on_scroll(2_643, 412_000));
+        assert!(fills_on_scroll(2_143, 678_995));
+        // A short static page, and an article in a heavy document, are whole.
+        assert!(!fills_on_scroll(130, 1_256));
+        assert!(!fills_on_scroll(6_100, 240_000));
+        let note = unfilled_page(2_143, 678_995);
+        assert!(note.contains("scroll=\"auto\""), "{note}");
+        assert!(note.contains("2143 characters"), "{note}");
+    }
 
     #[test]
     fn every_message_names_the_way_out() {

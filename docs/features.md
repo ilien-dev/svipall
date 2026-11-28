@@ -88,6 +88,8 @@ Lifted out of the README so that file stays readable. Everything here is the sam
 - **Feeds that load as you scroll**: `scroll="auto"` watches document growth, tries one detected
   "load more" control and stops at stability or its round/time budget. Virtualized, delayed or
   endless feeds can remain incomplete; stopping does not prove the whole listing was read.
+  A read without it that returns under 3,000 characters from at least 100 KB of markup carries a
+  `note` naming `scroll="auto"`: a flight search or a shop's results read that way before filling in.
 - **Cheaper variants when you want them**: `mobile=true` (phone layout, usually far less
   navigation), `text_only=true` (skip images, fonts, media), `css_selector`, and a page cache that
   can revalidate with `If-None-Match` when the server supplies a usable ETag. A later response may
