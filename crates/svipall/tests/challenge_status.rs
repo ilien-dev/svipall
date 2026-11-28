@@ -101,11 +101,41 @@ async fn a_plain_429_is_still_a_request_for_a_pause() {
 }
 
 #[tokio::test]
-async fn a_plain_401_still_stops_the_ladder() {
+async fn a_401_that_asks_for_credentials_still_stops_the_ladder() {
     let url = "http://members-only.test/account";
     let site = Site::start(vec![(
         url,
+        Reply::html("<html><body><h1>Unauthorized</h1></body></html>")
+            .with_status(401)
+            .header("www-authenticate", "Basic realm=\"members\""),
+    )])
+    .await;
+    let server = SvipallServer::new(None, cfg(), None);
+    let v = server.fetch_json(params(&site, url)).await.value;
+    assert!(!climbed(&v), "{v}");
+}
+
+/// Measured on a property portal: 401 to the first tier, no challenge named, no credentials
+/// asked for, and the page itself to a browser.
+#[tokio::test]
+async fn a_401_that_asks_for_nothing_is_climbed_like_a_403() {
+    let url = "http://strangers-refused.test/search";
+    let site = Site::start(vec![(
+        url,
         Reply::html("<html><body><h1>Unauthorized</h1></body></html>").with_status(401),
+    )])
+    .await;
+    let server = SvipallServer::new(None, cfg(), None);
+    let v = server.fetch_json(params(&site, url)).await.value;
+    assert!(climbed(&v), "{v}");
+}
+
+#[tokio::test]
+async fn an_api_that_answers_401_is_not_asked_again_by_a_browser() {
+    let url = "http://api-keys.test/v1/items";
+    let site = Site::start(vec![(
+        url,
+        Reply::bytes(br#"{"message":"Bad credentials"}"#, "application/json").with_status(401),
     )])
     .await;
     let server = SvipallServer::new(None, cfg(), None);

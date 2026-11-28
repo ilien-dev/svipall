@@ -3985,6 +3985,13 @@ impl SvipallServer {
                     bt.is_some(),
                 );
             let rate_limited = matches!(o.status, 429 | 503) && !challenged;
+            // A 401 asks for credentials when it says which: the header is what makes it one.
+            // A page without it refused a stranger with the number it had to hand, and that is
+            // climbed like the 403 it stands for. An API's 401 is its answer either way.
+            let credentials = o.status == 401
+                && !challenged
+                && (o.header("www-authenticate").is_some()
+                    || !svipall_core::classify::is_markup(&o.content_type, &o.html));
             // Whether a limit met here is an API's: the route is known for data, or the refusal
             // itself is data. A read that left before its route had answered anybody was admitted
             // as a page and may be told otherwise since, so the lane is asked again; and a route
@@ -4404,7 +4411,8 @@ impl SvipallServer {
             self.record_h3_probe(h3_probe, &tier, &domain, reason.is_none());
             if automatic
                 && !rate_limited
-                && (challenged || !matches!(o.status, 401 | 407))
+                && !credentials
+                && o.status != 407
                 && !matches!(
                     kind,
                     WallKind::NotFound
@@ -4810,7 +4818,8 @@ impl SvipallServer {
             };
             attempts.push(format!("{}: {} ({}ms) -> {}", route, o.status, ms, reason));
             let terminal = rate_limited
-                || (matches!(o.status, 401 | 407) && !challenged)
+                || credentials
+                || o.status == 407
                 || matches!(
                     kind,
                     WallKind::NotFound

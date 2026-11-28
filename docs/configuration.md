@@ -32,7 +32,8 @@ native fallback is excluded for named profiles, isolated visits, mobile requests
 non-GET requests. Native and emulated automatic profiles use separate directories and cookie jars.
 Detected login walls, subscriptions and missing pages stop escalation, and HTTP 429/503 triggers
 backoff. A 401, 429 or 503 whose body is a vendor's challenge is neither: it is climbed like any
-other wall, and nothing is put on hold for it. Quotas expressed only in page text can escape classification, as the current audit shows, so
+other wall, and nothing is put on hold for it. So is a page's 401 that names no way to sign in
+(no `WWW-Authenticate`); one that does, and an API's, stop the read. Quotas expressed only in page text can escape classification, as the current audit shows, so
 respect an observed restriction even when the tool labels the response as delivered.
 
 **Native mode exposes real browser/device characteristics**, which can include graphics,
