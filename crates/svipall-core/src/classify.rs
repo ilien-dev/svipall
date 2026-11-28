@@ -903,6 +903,30 @@ fn stub_reason(low: &str, v: &PageView<'_>) -> Option<(Option<String>, WallKind)
     None
 }
 
+/// Is this refusal a challenge a browser may pass, whatever status it came with?
+///
+/// A vendor delivers its challenge with the status it likes: 429 from one, 401 from another, 503
+/// from a third. Read as the status alone, the first is a site asking for a pause and the second
+/// a site asking for credentials, and neither is climbed past.
+///
+/// The body decides wherever it names the challenge. Where it does not, the vendor on the wire
+/// does for a 401, which no vendor's customer serves a stranger for any other reason, and for
+/// anything a browser was answered: a rendered challenge has run and left no script to find. A
+/// plain "too many requests" to the first tier stays a request for a pause, whatever cookie
+/// came with it.
+pub fn refusal_is_a_challenge(status: u16, html: &str, v: &PageView<'_>, rendered: bool) -> bool {
+    if (200..400).contains(&status) || !v.markup {
+        return false;
+    }
+    if matches!(
+        classify_body(status, html, v).1,
+        WallKind::Vendor | WallKind::Cloudflare | WallKind::Hold
+    ) {
+        return true;
+    }
+    (status == 401 || rendered) && vendor_on_the_wire(v).is_some()
+}
+
 /// Less text than this, from a browser, after the address was refused, is the refusal again.
 const AFTER_REFUSAL_FLOOR: usize = 300;
 
