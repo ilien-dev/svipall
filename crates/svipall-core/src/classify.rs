@@ -32,6 +32,13 @@ pub enum WallKind {
 static TITLE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?is)<title[^>]*>(.*?)</title>").unwrap());
 
+/// The reference number an edge network prints on the page it serves in place of one it has
+/// refused: a server id, a hex token, the time in seconds and a second token, dot-separated.
+/// A site may reword everything around it ("the site is currently unavailable", "incident
+/// number"), and does; the number is the edge's own and keeps its shape.
+static EDGE_REFERENCE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b\d{1,2}\.[0-9a-f]{6,10}\.1\d{9}\.[0-9a-f]{6,10}\b").unwrap());
+
 const BLOCKED_CODES: &[u16] = &[202, 401, 403, 405, 407, 421, 429, 444, 503];
 
 const CLOUDFLARE_SIGNS: &[&str] = &[
@@ -857,6 +864,15 @@ fn stub_reason(low: &str, v: &PageView<'_>) -> Option<(Option<String>, WallKind)
         ));
     }
 
+    // An edge network's refusal, reworded by the site and served as 200. The first tier took
+    // 171 characters of it for the listing; a browser was then given the listing itself.
+    if EDGE_REFERENCE.is_match(v.low_text()) {
+        return Some((
+            Some("browser-fingerprinting wall (an edge refusal's reference number)".to_string()),
+            WallKind::Vendor,
+        ));
+    }
+
     // Before the gate and paywall checks: a site that has decided about the address answers with
     // its own error template rather than a wall, and two hundred characters of "please refresh"
     // was being returned as the page. Escalating costs a retry; accepting it costs the fetch.
@@ -1179,6 +1195,22 @@ mod tests {
         let (reason, kind) = classify(200, html, text);
         assert_eq!(kind, WallKind::SoftNotFound);
         assert!(reason.is_some());
+    }
+
+    #[test]
+    fn an_edge_refusal_reworded_by_the_site_is_a_wall_by_its_reference_number() {
+        let text = "We're sorry for any inconvenience, but the site is currently unavailable.              Please contact our support team for help. Submit Incident Number:              18.52a3cf17.1795902430.290d73e1";
+        let html = format!("<!doctype html><html><body><h1>{text}</h1></body></html>");
+        let (reason, kind) = classify(200, &html, text);
+        assert_eq!(kind, WallKind::Vendor, "{reason:?}");
+        // A version number, an address and a date are not one.
+        for plain in [
+            "Release 18.2.1795902430 is out. Download it from 10.0.0.1 today.",
+            "Order 18.52a3cf17 shipped on 2026.11.28 and arrives soon.",
+        ] {
+            let html = format!("<!doctype html><html><body><p>{plain}</p></body></html>");
+            assert_eq!(classify(200, &html, plain).1, WallKind::None, "{plain}");
+        }
     }
 
     #[test]
