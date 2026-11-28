@@ -147,6 +147,9 @@ struct BrowserWants<'a> {
     profile: Option<&'a str>,
     /// Scroll rounds before reading the document; zero reads it as loaded.
     scroll: u32,
+    /// This route met the same wall on its last visits and another route read the page: it
+    /// looks, and does not wait the wall out again (`automatic::probe_is_spent`).
+    spent_probe: bool,
     /// Use a profile that exists only for this fetch, and delete it afterwards.
     isolated: bool,
 }
@@ -2742,6 +2745,7 @@ impl SvipallServer {
             proxy,
             profile,
             scroll,
+            spent_probe,
             isolated,
         } = wants;
         // An isolated fetch overrides every other choice, including a named profile: asking for
@@ -2911,10 +2915,16 @@ impl SvipallServer {
                 } else {
                     CHALLENGE_WAIT_MS.min(self.cfg.warm_max_wait_ms)
                 };
+                // A probe that has met this wall before looks at it and leaves.
+                let warm_budget = if spent_probe {
+                    warm_budget.min(svipall_core::automatic::SPENT_PROBE_WAIT_MS)
+                } else {
+                    warm_budget
+                };
                 let wait_started = Instant::now();
                 let hard_deadline = wait_started + Duration::from_millis(self.cfg.warm_max_wait_ms);
                 let mut deadline = wait_started + Duration::from_millis(warm_budget);
-                let mut extended = false;
+                let mut extended = spent_probe;
                 // The proof-of-work vendor's clearance expires while the page sits there, so a
                 // warm wait long enough to be useful is also long enough to lose it. This is when
                 // it was last earned, and whether it has already been re-earned in this wait.
@@ -3886,6 +3896,12 @@ impl SvipallServer {
                                     proxy: proxy.clone(),
                                     profile: p.profile.as_deref(),
                                     scroll: scroll_rounds(p),
+                                    spent_probe: automatic
+                                        && svipall_core::automatic::probe_is_spent(
+                                            &svipall_core::automatic::load(&route_context),
+                                            &route,
+                                            svipall_core::automatic::now(),
+                                        ),
                                     isolated: p.isolated.unwrap_or(false) || retire_profile,
                                 },
                             )

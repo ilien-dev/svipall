@@ -142,6 +142,28 @@ pub fn after_wall(
         .unwrap_or(if headful { tiers.len() } else { next })
 }
 
+/// How long a spent probe waits on the wall it has already met.
+pub const SPENT_PROBE_WAIT_MS: u64 = 4_000;
+
+/// Is this emulated route only a probe by now?
+///
+/// The order never changes: an emulated route is asked before the native one, every time. But a
+/// route that met a fingerprint wall on its last two visits, on an address the native route then
+/// read, is asked to find out whether the wall still stands, and the wall says so when the page
+/// loads. Waiting on it for twenty seconds, as a first visit does, bought nothing the last two
+/// times, and the page was read by the native route all the same. Both facts lapse in half an
+/// hour, after which the route waits in full again.
+pub fn probe_is_spent(records: &[Sample], route: &str, now: u64) -> bool {
+    let recent = |r: &Sample| now.saturating_sub(r.updated) < 1800;
+    !route.starts_with("native:")
+        && records.iter().any(|r| {
+            r.tier == route && recent(r) && r.failures >= 1.9 && r.fingerprint_wall.is_some()
+        })
+        && records
+            .iter()
+            .any(|r| r.tier.starts_with("native:") && recent(r) && r.failures == 0.0)
+}
+
 /// Promote a supported emulated winner. Skip routes refused repeatedly for 30 minutes, retaining
 /// the strongest emulated probe even when all failed. Native always remains last, or is omitted
 /// while its own failures cool down. A recent classified emulated fingerprint wall also skips
