@@ -72,7 +72,7 @@ jobs:
             echo "Nothing to release."
             exit 0
           fi
-          match=""
+          head=""
           # release-please writes the version only where release-please-config.json says; the
           # project's sync commands write it everywhere else, on the release branch itself.
           branch=$(gh pr view "$pr" --repo "$REPO" --json headRefName --jq .headRefName)
@@ -85,8 +85,34 @@ jobs:
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "chore: write the version into every file that repeats it"
             git push origin "HEAD:$branch"
           fi
-          match="--match-head-commit $(git rev-parse HEAD)"
-          gh pr merge "$pr" --repo "$REPO" --squash --admin --delete-branch $match
+          head=$(git rev-parse HEAD)
+          # GitHub works out whether a pull request can merge a few seconds after its last push,
+          # and a merge asked for before that fails as "not mergeable". Wait for the head this
+          # job expects to be the one GitHub has checked, then merge, and retry a refusal.
+          mergeable=""
+          for attempt in $(seq 1 36); do
+            state=$(gh pr view "$pr" --repo "$REPO" --json headRefOid,mergeable --jq '.headRefOid + " " + .mergeable' || true)
+            if [ -z "$head" ] || [ "${state% *}" = "$head" ]; then
+              mergeable=${state#* }
+              [ "$mergeable" = MERGEABLE ] && break
+              if [ "$mergeable" = CONFLICTING ]; then
+                echo "::error::The release pull request #$pr conflicts with $GITHUB_REF_NAME."
+                exit 1
+              fi
+            fi
+            sleep 5
+          done
+          [ "$mergeable" = MERGEABLE ] || echo "::warning::GitHub has not said whether #$pr can merge; trying anyway."
+          match=""
+          [ -z "$head" ] || match="--match-head-commit $head"
+          for attempt in 1 2 3 4 5; do
+            gh pr merge "$pr" --repo "$REPO" --squash --admin --delete-branch $match && break
+            if [ "$attempt" = 5 ]; then
+              echo "::error::GitHub refused to merge the release pull request #$pr five times."
+              exit 1
+            fi
+            sleep 15
+          done
           echo "merged=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish the tag and the GitHub Release
