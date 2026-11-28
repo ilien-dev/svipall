@@ -16,6 +16,24 @@ links under it are the pages in order, and a page not linked there is not publis
 - Same-page links in `docs/faq.md`, `docs/features.md`, `docs/captcha.md` and `docs/privacy.md`
   that pointed at headings no longer in those files now point at the page that holds them.
 
+## [2.5.0](https://github.com/ilien-dev/svipall/compare/v2.4.0...v2.5.0) (2026-11-28)
+
+
+### Features
+
+* say when a thin page would fill in if it were scrolled ([#58](https://github.com/ilien-dev/svipall/issues/58)) ([14cd248](https://github.com/ilien-dev/svipall/commit/14cd24819a2d702259f47a7d10b03c56a6c30837))
+
+
+### Bug Fixes
+
+* climb past a challenge served as 401, 429 or 503 ([#55](https://github.com/ilien-dev/svipall/issues/55)) ([f6b3c92](https://github.com/ilien-dev/svipall/commit/f6b3c92e5881f0dd0624ee3603ea35b48a0c2700))
+* read an edge refusal served as 200 as the wall it is ([#57](https://github.com/ilien-dev/svipall/issues/57)) ([5f13e88](https://github.com/ilien-dev/svipall/commit/5f13e88372613b3a5beb0f9a4db442f4413f0463))
+
+
+### Performance
+
+* stop waiting out a wall the same route met twice ([#56](https://github.com/ilien-dev/svipall/issues/56)) ([b3fd2c7](https://github.com/ilien-dev/svipall/commit/b3fd2c7b31c99126ba70a5a7233d23891013df02))
+
 ## [2.4.0](https://github.com/ilien-dev/svipall/compare/v2.3.0...v2.4.0) (2026-11-27)
 
 
