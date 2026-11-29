@@ -8,7 +8,7 @@ description = "Local-first web scraping past anti-bot walls, with an MCP server,
 # crates.io renders this README, and the MCP Registry reads the rendered HTML to prove the crate is
 # ours: the `mcp-name:` line in it is the whole verification. Naming it here is what publishes it.
 readme = "README.md"
-keywords = ["mcp", "scraping", "crawler", "captcha", "browser"]
+keywords = ["mcp", "scraping", "crawler", "web-search", "captcha"]
 categories = ["command-line-utilities", "web-programming"]
 
 # Both binaries have to be named, because neither is named after the package any more. `svipall-mcp`
@@ -142,7 +142,7 @@ assets = [
 
 [package.metadata.generate-rpm]
 name = "svipall"
-summary = "Local-first web scraping and captcha MCP server for AI agents"
+summary = "Local-first web search and web scraping MCP server for AI agents"
 license = "AGPL-3.0-only"
 assets = [
     { source = "../../packaging/staging/svipall", dest = "/usr/bin/svipall", mode = "755" },

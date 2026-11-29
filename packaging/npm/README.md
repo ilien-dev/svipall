@@ -1,6 +1,6 @@
 # svipall
 
-Local-first web scraping and captcha MCP server for AI agents. No cloud, no API keys, no paid
+Local-first web search and web scraping MCP server for AI agents. No cloud, no API keys, no paid
 captcha service and no telemetry: everything runs on the machine you install it on.
 
 This package carries no code of its own. On install it downloads the release build for your
