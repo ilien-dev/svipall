@@ -1,0 +1,16 @@
+{
+  "name": "Svipall Desk",
+  "id": "dev.ilien.svipall.desk",
+  "version": "0.1.0",
+  "build": 1,
+  "rust": ".",
+  "root": "App",
+  "appearance": "system",
+  "singleInstance": true,
+  "application": { "quitMode": "explicit" },
+  "window": {
+    "title": "Svipall Desk",
+    "defaultSize": { "width": 1440, "height": 920 },
+    "minSize": { "width": 960, "height": 640 }
+  }
+}

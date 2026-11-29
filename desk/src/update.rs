@@ -1,0 +1,186 @@
+//! The update check: `svipall update --check` run as a child process, its JSON read back. The CLI
+//! already knows the install channel and the command for it, so the app asks it instead of
+//! repeating that logic. Also the running svipall processes an update would close.
+//!
+//! Everything here blocks and runs on NSH's blocking threads.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde::Deserialize;
+
+/// What `svipall update --check` prints.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Report {
+    pub current: String,
+    pub latest: String,
+    pub update_available: bool,
+    #[serde(default)]
+    pub channel: String,
+    #[serde(default)]
+    pub install_command: String,
+    #[serde(default)]
+    pub release_url: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// A running svipall process.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Process {
+    pub image: String,
+    pub pid: u32,
+    /// This app itself.
+    pub own: bool,
+}
+
+/// No console window flashes when a GUI app starts a console program (`CREATE_NO_WINDOW`).
+fn quiet(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd
+}
+
+/// The svipall CLI: next to this executable first (an install puts them together), else on PATH.
+pub fn find_cli() -> Option<PathBuf> {
+    let name = if cfg!(windows) {
+        "svipall.exe"
+    } else {
+        "svipall"
+    };
+    let beside = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|d| d.join(name)));
+    if let Some(path) = beside.filter(|p| p.is_file()) {
+        return Some(path);
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|dir| dir.join(name))
+        .find(|p| p.is_file())
+}
+
+/// Runs the check. An error says what went wrong in words a person can act on.
+pub fn check() -> Result<Report, String> {
+    let cli =
+        find_cli().ok_or_else(|| "svipall not found next to this app or on PATH".to_string())?;
+    check_with(&cli)
+}
+
+fn check_with(cli: &Path) -> Result<Report, String> {
+    let out = quiet(Command::new(cli).args(["update", "--check"]))
+        .output()
+        .map_err(|e| format!("{}: {e}", cli.display()))?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    parse(&text).ok_or_else(|| {
+        let err = String::from_utf8_lossy(&out.stderr);
+        let first = err
+            .lines()
+            .chain(text.lines())
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("no output");
+        format!("svipall update --check: {first}")
+    })
+}
+
+/// The JSON object in the output; anything printed around it is ignored.
+fn parse(text: &str) -> Option<Report> {
+    let start = text.find('{')?;
+    let end = text.rfind('}')?;
+    serde_json::from_str(&text[start..=end]).ok()
+}
+
+/// The svipall processes running now. Windows lists them with `tasklist`; elsewhere `ps`.
+pub fn processes() -> Vec<Process> {
+    let own = std::process::id();
+    let mut found = if cfg!(windows) { tasklist() } else { ps() };
+    for p in &mut found {
+        p.own = p.pid == own;
+    }
+    found.sort_by(|a, b| (a.own, &a.image, a.pid).cmp(&(b.own, &b.image, b.pid)));
+    found
+}
+
+fn tasklist() -> Vec<Process> {
+    let Ok(out) = quiet(Command::new("tasklist").args(["/FO", "CSV", "/NH"])).output() else {
+        return Vec::new();
+    };
+    parse_tasklist(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// `"image","pid","session","#","mem"` per line; only svipall's images are kept.
+fn parse_tasklist(text: &str) -> Vec<Process> {
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.split("\",\"").map(|f| f.trim_matches('"'));
+            let image = fields.next()?.to_string();
+            let pid = fields.next()?.parse().ok()?;
+            image
+                .to_ascii_lowercase()
+                .starts_with("svipall")
+                .then_some(Process {
+                    image,
+                    pid,
+                    own: false,
+                })
+        })
+        .collect()
+}
+
+fn ps() -> Vec<Process> {
+    let Ok(out) = Command::new("ps").args(["-eo", "pid=,comm="]).output() else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| {
+            let (pid, comm) = line.trim().split_once(' ')?;
+            let image = comm.trim().rsplit('/').next()?.to_string();
+            image.starts_with("svipall").then_some(Process {
+                image,
+                pid: pid.parse().ok()?,
+                own: false,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_report_is_read_from_the_cli_output() {
+        let text = r#"{
+  "affects_all_harnesses": true,
+  "channel": "installer",
+  "current": "2.4.0",
+  "install_command": "irm x | iex",
+  "latest": "2.6.0",
+  "release_url": "https://example.test/v2.6.0",
+  "update_available": true
+}"#;
+        let r = parse(text).unwrap();
+        assert!(r.update_available);
+        assert_eq!(
+            (r.current.as_str(), r.latest.as_str(), r.channel.as_str()),
+            ("2.4.0", "2.6.0", "installer")
+        );
+        assert_eq!(r.note, None);
+    }
+
+    #[test]
+    fn tasklist_keeps_only_svipall_images() {
+        let text = "\"svchost.exe\",\"1200\",\"Services\",\"0\",\"9,000 K\"\r\n\"svipall-mcp.exe\",\"21104\",\"Console\",\"1\",\"21,504 K\"\r\n";
+        assert_eq!(
+            parse_tasklist(text),
+            vec![Process {
+                image: "svipall-mcp.exe".into(),
+                pid: 21104,
+                own: false
+            }]
+        );
+    }
+}
