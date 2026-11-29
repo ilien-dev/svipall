@@ -226,6 +226,67 @@ One JSON object. `ok: true` means it is ready. Otherwise every entry in `problem
 
 ## 5. Install the skill for the selected scope
 
+### `svipall setup` does sections 5 and 6 for user scope
+
+From 2.8, the binary can wire itself into a harness. Run it with no flag first. It writes nothing,
+and the JSON it prints lists each harness it knows, whether it is on this machine, whether
+Svipall is already in it and how:
+
+```bash
+svipall setup
+```
+
+```json
+{"harnesses":[{"id":"claude-code","name":"Claude Code","detected":true,
+  "evidence":["~/.claude","claude on PATH"],
+  "svipall":{"present":false,"kind":null,"paths":[]},
+  "install":{"available":true,"methods":["plugin","skill","mcp"],
+             "default":"plugin","recommended":"plugin","note":null}}]}
+```
+
+A harness counts as detected when its home exists (`~/.claude`, `$CODEX_HOME` or `~/.codex`,
+`$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`, `~/.opencode`, `~/.cursor`) or its command
+is on PATH. `kind` uses the same words as `svipall update --check`: `plugin`, `mcp + skill`,
+`mcp` or `cli + skill`.
+
+Show the user what an install would change, then install with the method they chose:
+
+```bash
+svipall setup --harness codex --method skill --dry-run
+svipall setup --harness codex --method skill
+```
+
+| Harness | Methods, the recommended one first | What each writes |
+|---|---|---|
+| `claude-code` | `plugin`, `skill`, `mcp` | `plugin` runs the two `claude plugin` commands from section 0. `skill` copies both skills to `~/.claude/skills`. `mcp` runs `claude mcp add --scope user`, or edits `mcpServers` in `~/.claude.json` when `claude` is not on PATH |
+| `codex` | `skill`, `mcp`, `mcp+skill` | the skills in `~/.agents/skills`, and `[mcp_servers.svipall]` in `config.toml` under the Codex home |
+| `opencode` | `skill`, `mcp`, `mcp+skill` | the skills and the `/svipall-update` command under `~/.config/opencode`, and `mcp.svipall` (`type: "local"`) in `opencode.json` |
+| `cursor` | `skill`, `mcp`, `mcp+skill` | the skills in `~/.cursor/skills`, and `mcpServers.svipall` in `~/.cursor/mcp.json` |
+
+The result names what changed:
+
+```json
+{"harness":"codex","method":"skill","changed":["C:/Users/x/.agents/skills/svipall/SKILL.md"],
+ "already":false,"note":"Restart Codex so it reads the new skill.","ran":[],"backups":[],
+ "dry_run":false,"refused":false}
+```
+
+The skill files come from inside the binary, so they match its version and need no download. The
+MCP entry points at the `svipall-mcp` beside the running `svipall`. Setup never copies a binary.
+Before editing a config file it saves a copy as `<file>.bak-<timestamp>` and keeps every other key
+in it. When it cannot parse the file (an OpenCode config with comments, say) it leaves the file
+alone and names the command to use instead. Run it twice and the second run reports
+`"already": true` without touching anything.
+
+In Claude Code the plugin already carries the skill and the MCP entry, so setup will not put a
+hand-made copy beside it, or the plugin beside a hand-made copy. It answers `"refused": true` and
+the `note` says what to remove first. It deletes nothing itself. In the other harnesses the methods
+add up: `mcp` after `skill` gives `mcp + skill`, with one copy of each file. A svipall skill the
+harness already reads from another folder (this project's skills folder, or OpenCode's older
+`~/.opencode/skills`) gets the same refusal, because a second copy would compete with it.
+
+Project scope is not covered. For that, and for any other harness, follow the rest of this section.
+
 Both integration choices include the canonical Agent Skill and the small explicit updater skill.
 Use the `version` printed by `svipall --version` and install both from the **matching release tag**:
 `skill/SKILL.md` and `skills/svipall-update/SKILL.md`. For example, join `v<version>` into

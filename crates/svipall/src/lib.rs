@@ -46,6 +46,8 @@ pub mod secrets;
 pub mod segment;
 pub mod server;
 pub mod settings;
+/// `svipall setup`: find the agent harnesses here and wire svipall into one.
+pub mod setup;
 pub mod slider;
 pub mod snapshot;
 pub mod solve_loop;

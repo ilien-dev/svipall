@@ -82,6 +82,12 @@ COMMANDS:
     update [--check]        Update both binaries to the latest stable release through the channel
                             that installed them, and refresh the skills copied by hand. --check
                             only compares versions; --install is the older spelling of the default.
+    setup [--detect] [--harness claude-code|codex|opencode|cursor] [--method M] [--dry-run]
+                            Which agent harnesses are on this machine and whether svipall is in
+                            each (--detect, the default), or install it into one: the plugin
+                            for Claude Code; for the others the skill, mcp or mcp+skill. Wires
+                            the harness to the svipall-mcp next to this binary, never a copy.
+                            --dry-run says what would change and writes nothing.
     config show            Show effective settings (secrets redacted).
     config set key=value... Save validated settings; the next command uses them automatically.
     config preset local|auto|emulated|native
@@ -288,6 +294,23 @@ fn journal_cli(args: &[String], outcome: &anyhow::Result<Value>, ms: u64, at: i6
 async fn run(args: &[String]) -> anyhow::Result<Value> {
     if args[0] == "config" {
         return svipall::settings::run(&args[1..]);
+    }
+    if args[0] == "setup" {
+        // Before the browser is provisioned: listing harnesses must never start a download.
+        let flags = Flags::parse(&args[1..]);
+        if flags.has("detect") && flags.value("harness").is_some() {
+            anyhow::bail!("setup takes --detect or --harness, not both");
+        }
+        if flags.value("harness").is_none()
+            && (flags.value("method").is_some() || flags.has("dry-run"))
+        {
+            anyhow::bail!("--method and --dry-run need --harness: which harness to install into");
+        }
+        return svipall::setup::run(
+            flags.value("harness").as_deref(),
+            flags.value("method").as_deref(),
+            flags.has("dry-run"),
+        );
     }
     if args[0] == "update" {
         let flags = Flags::parse(&args[1..]);
@@ -674,6 +697,8 @@ const SWITCHES: &[&str] = &[
     "install",
     "bodies",
     "fresh",
+    "detect",
+    "dry-run",
 ];
 
 /// What one command accepts. The only list of flags there is: the parser checks against it, and
@@ -791,6 +816,11 @@ const SPECS: &[Spec] = &[
         // `--install` is the older spelling of the default, and the update skill still names it.
         switches: &["check", "install"],
         values: &[],
+    },
+    Spec {
+        name: "setup",
+        switches: &["detect", "dry-run"],
+        values: &["harness", "method"],
     },
     Spec {
         name: "config",
@@ -1283,6 +1313,7 @@ mod tests {
             "models",
             "hook",
             "update",
+            "setup",
             "--version",
         ] {
             assert!(USAGE.contains(cmd), "{cmd} is missing from the usage text");

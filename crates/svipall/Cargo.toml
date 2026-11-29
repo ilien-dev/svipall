@@ -52,6 +52,9 @@ urlencoding = { workspace = true }
 scraper = { workspace = true }
 semver = { workspace = true }
 dirs = { workspace = true }
+# `svipall setup` edits a Codex config.toml in place, comments and order kept. Already in the tree
+# through `toml`.
+toml_edit = "0.22"
 url = { workspace = true }
 zip = { version = "2.2", default-features = false, features = ["deflate", "aes-crypto"] }
 # Checking a downloaded models archive against the release's own sha256sums.txt.
@@ -71,6 +74,7 @@ image = { version = "0.25" }
 # `ServiceExt::oneshot`: the REST tests drive the Router directly rather than binding a socket,
 # which is how `svipall-solver` and `svipall-dashboard` already test their own HTTP surfaces.
 tower = { workspace = true }
+toml = { workspace = true }
 
 [features]
 # Browser-grade TLS/HTTP2 emulation for the http tier. On by default; needs cmake, perl, llvm and

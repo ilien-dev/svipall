@@ -548,6 +548,18 @@ pub struct Installation {
 /// Every harness that has svipall, found by its plugin record, its MCP configuration or a skill
 /// copied by hand. Only what is there is listed: a harness without svipall is not an installation.
 pub fn installations(home: &Path, project: &Path) -> Vec<Installation> {
+    installations_at(home, project, &home.join(".codex"), &home.join(".config"))
+}
+
+/// `installations` with Codex's home (`CODEX_HOME`) and the XDG config home given, so a harness
+/// moved by its environment variable is found where it really is.
+pub fn installations_at(
+    home: &Path,
+    project: &Path,
+    codex_home: &Path,
+    config_home: &Path,
+) -> Vec<Installation> {
+    let opencode = config_home.join("opencode");
     let mentions =
         |p: &Path, needle: &str| std::fs::read_to_string(p).is_ok_and(|t| t.contains(needle));
     let harnesses: [(&str, &[&str], Vec<PathBuf>); 4] = [
@@ -559,7 +571,7 @@ pub fn installations(home: &Path, project: &Path) -> Vec<Installation> {
         (
             "Codex",
             &[".agents/skills"],
-            vec![home.join(".codex/config.toml")],
+            vec![codex_home.join("config.toml")],
         ),
         (
             "Cursor",
@@ -571,10 +583,10 @@ pub fn installations(home: &Path, project: &Path) -> Vec<Installation> {
         ),
         (
             "OpenCode",
-            &[".opencode/skills", ".config/opencode/skills"],
+            &[".opencode/skills"],
             vec![
-                home.join(".config/opencode/opencode.json"),
-                home.join(".config/opencode/opencode.jsonc"),
+                opencode.join("opencode.json"),
+                opencode.join("opencode.jsonc"),
                 project.join("opencode.json"),
             ],
         ),
@@ -591,9 +603,11 @@ pub fn installations(home: &Path, project: &Path) -> Vec<Installation> {
             .into_iter()
             .filter(|c| mentions(c, "svipall-mcp"))
             .collect();
+        let user_only = (harness == "OpenCode").then(|| opencode.join("skills"));
         let skills: Vec<PathBuf> = skill_dirs
             .iter()
             .flat_map(|d| [home.join(d), project.join(d)])
+            .chain(user_only)
             .map(|d| d.join("svipall/SKILL.md"))
             .filter(|f| f.is_file())
             .collect();

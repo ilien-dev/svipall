@@ -21,3 +21,17 @@ $text = $text -replace '(?m)^name: svipall-update$', 'name: update'
 $text = $text -replace 'Use when the user asks', 'Use when the user runs /svipall:update or asks'
 [IO.File]::WriteAllText($updateDst, $text, (New-Object Text.UTF8Encoding($false)))
 Write-Host "synced $updateSrc -> $updateDst"
+
+# `svipall setup` installs these from the binary itself, so the crate carries copies: a published
+# crate cannot reach the repository root. A test in crates/svipall/tests/setup.rs holds them equal.
+$assets = Join-Path $root 'crates/svipall/assets'
+foreach ($pair in @(
+    @($src, 'skill/SKILL.md'),
+    @($updateSrc, 'svipall-update/SKILL.md'),
+    @((Join-Path $root 'integrations/opencode/commands/svipall-update.md'), 'opencode/svipall-update.md')
+)) {
+    $to = Join-Path $assets $pair[1]
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+    Copy-Item -LiteralPath $pair[0] -Destination $to -Force
+}
+Write-Host "synced the skills embedded by svipall setup -> $assets"
