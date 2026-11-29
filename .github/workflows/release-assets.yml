@@ -608,7 +608,10 @@ jobs:
             *) tar -xzf "$NSH_ASSET" ;;
           esac
           # The directory stays whole: nsh finds its runtime next to bin/.
-          "$PWD/nsh/bin/nsh" --version | tee /dev/stderr | grep -q "^nsh $NSH_VERSION "
+          # Git Bash on the Windows runner has no /dev/stderr, so no `tee` to it.
+          v=$("$PWD/nsh/bin/nsh" --version)
+          echo "$v"
+          grep -q "^nsh $NSH_VERSION " <<< "$v"
           bin="$PWD/nsh/bin"
           if command -v cygpath > /dev/null; then bin=$(cygpath -w "$bin"); fi
           echo "$bin" >> "$GITHUB_PATH"
