@@ -1,0 +1,52 @@
+{
+ "BaseResp": {
+  "StatusCode": 0,
+  "StatusMessage": ""
+ },
+ "items": [
+  {
+   "hashtagID": "1135566",
+   "hashtagName": "harvestdinner",
+   "publishCnt": "255199",
+   "vv": "910000000",
+   "rankIndex": "1",
+   "popularityCurve": [
+    {
+     "timestamp": "1795219200",
+     "value": 0
+    },
+    {
+     "timestamp": "1795651200",
+     "value": 100
+    },
+    {
+     "timestamp": "1795737600",
+     "value": 90.7
+    }
+   ],
+   "topCreators": [
+    {
+     "handleName": "garlic_kitchen",
+     "nickname": "Garlic Kitchen",
+     "followedCnt": "6539",
+     "countryCode": "US"
+    }
+   ]
+  },
+  {
+   "hashtagID": "22",
+   "hashtagName": "leftovers",
+   "publishCnt": "80059",
+   "vv": "120000000",
+   "rankIndex": "2",
+   "popularityCurve": [],
+   "topCreators": []
+  }
+ ],
+ "pagination": {
+  "hasMore": false,
+  "limit": 3,
+  "page": 1,
+  "totalCount": 2
+ }
+}

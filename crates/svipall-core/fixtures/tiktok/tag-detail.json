@@ -1,0 +1,23 @@
+{
+ "challengeInfo": {
+  "challenge": {
+   "id": "18973",
+   "title": "cooking",
+   "desc": "Show us what is on the stove."
+  },
+  "stats": {
+   "videoCount": 0,
+   "viewCount": 568600000000
+  },
+  "statsV2": {
+   "videoCount": "19764742",
+   "viewCount": "568556729488"
+  }
+ },
+ "extra": {
+  "fatal_item_ids": [],
+  "logid": "FIXTURE",
+  "now": 1795906072000
+ },
+ "statusCode": 0
+}

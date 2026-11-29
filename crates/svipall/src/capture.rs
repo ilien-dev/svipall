@@ -23,6 +23,109 @@ pub struct Captured {
     pub body: Option<String>,
 }
 
+/// The answers a page's own application is given while it is open, kept for chosen addresses.
+///
+/// `web_capture` records everything for a few seconds and reports it. A reader that knows which
+/// answers make up the page (`core::tiktok`) wants those and nothing else, for as long as the
+/// page is open: through the load, a click and any scrolling. Started before the navigation,
+/// because the first answers are back before the load event.
+pub struct Answers {
+    seen: std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Answers {
+    /// Listen for responses whose address contains one of `parts`.
+    pub async fn start(
+        page: &svipall_cdp::Page,
+        parts: &'static [&'static str],
+    ) -> anyhow::Result<Self> {
+        use futures::StreamExt;
+        use svipall_cdp::cdp::browser_protocol::network::EventResponseReceived;
+        let mut events = page.event_listener::<EventResponseReceived>().await?;
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = seen.clone();
+        let task = tokio::spawn(async move {
+            while let Some(ev) = events.next().await {
+                let url = &ev.response.url;
+                if !parts.iter().any(|p| url.contains(p)) {
+                    continue;
+                }
+                let Ok(mut buf) = sink.lock() else { break };
+                if buf.len() >= 400 {
+                    break;
+                }
+                buf.push((ev.request_id.inner().clone(), url.clone()));
+            }
+        });
+        Ok(Self { seen, task })
+    }
+
+    /// How many answers have arrived so far.
+    pub fn count(&self) -> usize {
+        self.seen.lock().map(|b| b.len()).unwrap_or(0)
+    }
+
+    /// Wait until an answer whose address contains `part` has arrived, or `longest` has passed.
+    pub async fn heard(&self, part: &str, longest: std::time::Duration) -> bool {
+        let has = || {
+            self.seen
+                .lock()
+                .map(|b| b.iter().any(|(_, url)| url.contains(part)))
+                .unwrap_or(false)
+        };
+        let deadline = std::time::Instant::now() + longest;
+        while std::time::Instant::now() < deadline {
+            if has() {
+                return true;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        has()
+    }
+
+    /// Wait until more than `had` answers have arrived, or `longest` has passed.
+    pub async fn more_than(&self, had: usize, longest: std::time::Duration) -> bool {
+        let deadline = std::time::Instant::now() + longest;
+        while std::time::Instant::now() < deadline {
+            if self.count() > had {
+                return true;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        self.count() > had
+    }
+
+    /// The bodies of what arrived, as (address, body). An answer still on its way when this is
+    /// asked is given a moment; one the browser no longer holds is left out.
+    pub async fn bodies(&self, page: &svipall_cdp::Page) -> Vec<(String, String)> {
+        use svipall_cdp::cdp::browser_protocol::network::GetResponseBodyParams;
+        let seen = self.seen.lock().map(|b| b.clone()).unwrap_or_default();
+        let mut out = Vec::with_capacity(seen.len());
+        for (id, url) in seen {
+            for attempt in 0..3 {
+                match page.execute(GetResponseBodyParams::new(id.clone())).await {
+                    Ok(b) if !b.result.body.is_empty() => {
+                        out.push((url.clone(), b.result.body.clone()));
+                        break;
+                    }
+                    _ if attempt < 2 => {
+                        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        out
+    }
+}
+
+impl Drop for Answers {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
 /// Which responses are worth keeping.
 ///
 /// Images, fonts, stylesheets and the document itself are noise here: the document is what the
