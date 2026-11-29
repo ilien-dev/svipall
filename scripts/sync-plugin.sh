@@ -26,3 +26,12 @@ sed \
   -e 's/Use when the user asks/Use when the user runs \/svipall:update or asks/' \
   "$update_src" > "$update_dst"
 echo "synced $update_src -> $update_dst"
+
+# `svipall setup` installs these from the binary itself, so the crate carries copies: a published
+# crate cannot reach the repository root. A test in crates/svipall/tests/setup.rs holds them equal.
+assets="$root/crates/svipall/assets"
+mkdir -p "$assets/skill" "$assets/svipall-update" "$assets/opencode"
+cp "$src" "$assets/skill/SKILL.md"
+cp "$update_src" "$assets/svipall-update/SKILL.md"
+cp "$root/integrations/opencode/commands/svipall-update.md" "$assets/opencode/svipall-update.md"
+echo "synced the skills embedded by svipall setup -> $assets"

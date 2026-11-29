@@ -3939,6 +3939,8 @@ dependencies = [
  "svipall-solver",
  "symphonia",
  "tokio",
+ "toml",
+ "toml_edit",
  "tower",
  "tracing",
  "tracing-subscriber",

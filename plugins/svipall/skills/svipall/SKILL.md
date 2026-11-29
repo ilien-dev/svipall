@@ -38,6 +38,10 @@ before concluding a site is the problem. The managed browser updates itself in t
 it is two majors behind stable (`config set browser_auto_update=false` stops it); a `browser_path`
 of your own is never touched.
 
+Asked to add svipall to another agent on this machine? `svipall setup` lists the harnesses it finds
+and whether each already has svipall; `svipall setup --harness codex --dry-run` shows the files an
+install would write. Show that to the user before running it without `--dry-run`.
+
 ## The visit limit, and waiting
 
 Visits are limited **per host and exit, and shared by every session and subagent on this machine**:
