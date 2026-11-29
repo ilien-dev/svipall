@@ -11,3 +11,14 @@ test("switches between traffic, set up and update", async () => {
   await app.press("Update");
   expect(app.texts()).toContain("Check now");
 });
+
+test("holds the header and the screens to a centered column on an ultra-wide window", async () => {
+  const app = await open(".", { locale: "en-US", width: 3440, height: 1440 });
+  for (const id of ["header", "content"]) {
+    const box = await app.layout(`id:${id}`);
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThanOrEqual(1440);
+    // Centered: the same space on both sides.
+    expect(Math.abs(box!.x - (3440 - box!.x - box!.width))).toBeLessThan(2);
+  }
+});
