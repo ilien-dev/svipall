@@ -27,6 +27,10 @@ Asking for the update is the consent, so the agent does not ask again.
    - `channel` is `unknown`: stop and say where the executable is. Never install a second copy.
 3. `installations` lists each harness that has Svipall, how it got there (`plugin`,
    `mcp + skill`, `mcp`, or `cli + skill`) and what the update touches in it (`updates`).
+   `version` is the version that harness runs, and `outdated` says it is behind the latest
+   release. A skill that differs from the one the binary ships has no `version`, and counts as
+   outdated. When the binary is current but a skill is behind, `install_command` is
+   `svipall update`, which rewrites the skill and installs nothing.
 4. If there is no `svipall` at all, follow [install.md](install.md) instead.
 5. The Claude Code plugin updates its own files through the marketplace; `/svipall:update` does
    the rest.

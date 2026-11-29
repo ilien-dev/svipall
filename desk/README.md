@@ -71,7 +71,7 @@ It answers the `setup` calls, `update --check` and `serve` (only with `SVIPALL_H
 
 Closing the window leaves Desk running in the tray. The tray menu opens the window or the Set up screen, checks for updates, turns launch at login on or off and quits. Launch at login is turned on once, the first time Desk runs. After that it is your setting.
 
-Desk checks for a new svipall at start, every 6 hours and after the machine wakes, by running `svipall update --check` (next to the Desk executable, else on PATH) and reading its JSON. A new version shows as a notice in the corner of the window, or as a system notification when the window is closed, once per version. The Update screen shows the installed and available versions, the install channel and its command, the release link, and the svipall processes an update would close.
+Desk checks for a new svipall at start, every 6 hours and after the machine wakes, by running `svipall update --check` (next to the Desk executable, else on PATH) and reading its JSON. A new version shows as a notice in the corner of the window, or as a system notification when the window is closed, once per version. The Update screen shows the installed and available versions, the install channel and its command, the release link, and the svipall processes an update would close. It also lists every harness that has svipall, with the version it runs, and names the ones Update now would change. Claude Code can be current while Codex still has a skill copied months ago, and the screen shows that. Claude Code updates its own plugin; Desk only shows when it is behind.
 
 ## Not done yet
 

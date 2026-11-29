@@ -6,7 +6,7 @@
 //! ```
 //!
 //! It answers `setup --detect`, `setup --harness <id> [--method <m>]` (after a second, changing
-//! nothing), `update --check` (a newer 2.8.0 with `FAKE_SVIPALL_UPDATE=1`) and `serve` (listens on 8788 and writes `$SVIPALL_HOME/api_key`; it
+//! nothing), `update --check` (a newer 2.8.0 with `FAKE_SVIPALL_UPDATE=1`; Codex's skill always behind) and `serve` (listens on 8788 and writes `$SVIPALL_HOME/api_key`; it
 //! refuses to run `serve` without `SVIPALL_HOME`, so it cannot touch a real key).
 
 use std::io::Write;
@@ -61,9 +61,13 @@ fn main() {
         // `FAKE_SVIPALL_UPDATE=1` reports a newer version, to see Desk's notice and notification.
         ["update", "--check", ..] => {
             let newer = std::env::var_os("FAKE_SVIPALL_UPDATE").is_some();
+            // The plugin on this version and a skill copied into Codex long ago: Codex is behind.
+            let installs = format!(
+                r#"{{"harness":"Claude Code","kind":"plugin","version":"2.7.0","outdated":{newer}}},{{"harness":"Codex","kind":"cli + skill","version":null,"outdated":true}}"#
+            );
             println!(
-                r#"{{"current":"2.7.0","latest":"{}","update_available":{newer},"channel":"installer","install_command":"","release_url":""}}"#,
-                if newer { "2.8.0" } else { "2.7.0" }
+                r#"{{"current":"2.7.0","latest":"{}","update_available":{newer},"channel":"installer","install_command":"","release_url":"","installations":[{installs}]}}"#,
+                if newer { "2.8.0" } else { "2.7.0" },
             );
         }
         ["serve", ..] => serve(),
