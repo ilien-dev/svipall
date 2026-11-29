@@ -3911,7 +3911,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "svipall"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3950,7 +3950,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-bench"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3971,7 +3971,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-cdp"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "async-tungstenite",
  "base64 0.22.1",
@@ -3996,7 +3996,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-core"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "anydoc",
  "anyhow",
@@ -4021,7 +4021,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-dashboard"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "axum",
  "serde_json",
@@ -4033,7 +4033,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-extract"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "ego-tree",
  "regex",
@@ -4045,7 +4045,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-http"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4066,7 +4066,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-journal"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "flate2",
  "rusqlite",
@@ -4077,11 +4077,11 @@ dependencies = [
 
 [[package]]
 name = "svipall-models"
-version = "2.6.0"
+version = "2.7.0"
 
 [[package]]
 name = "svipall-quic"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "brotli",
  "btls-sys",
@@ -4099,7 +4099,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-solver"
-version = "2.6.0"
+version = "2.7.0"
 dependencies = [
  "anyhow",
  "axum",
