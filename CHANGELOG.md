@@ -16,6 +16,13 @@ links under it are the pages in order, and a page not linked there is not publis
 - Same-page links in `docs/faq.md`, `docs/features.md`, `docs/captcha.md` and `docs/privacy.md`
   that pointed at headings no longer in those files now point at the page that holds them.
 
+## [2.10.0](https://github.com/ilien-dev/svipall/compare/v2.9.0...v2.10.0) (2026-11-29)
+
+
+### Features
+
+* name tiktok, youtube, reddit and pdfs in the readme and manifests ([#77](https://github.com/ilien-dev/svipall/issues/77)) ([6f67a8c](https://github.com/ilien-dev/svipall/commit/6f67a8c03d551cddc597f5ddcc14e2c6c6f13976))
+
 ## [2.9.0](https://github.com/ilien-dev/svipall/compare/v2.8.0...v2.9.0) (2026-11-29)
 
 
