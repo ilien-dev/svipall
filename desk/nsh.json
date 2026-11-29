@@ -6,6 +6,7 @@
   "rust": ".",
   "root": "App",
   "appearance": "system",
+  "icon": "assets/brand/app-icon.png",
   "singleInstance": true,
   "application": { "quitMode": "explicit" },
   "window": {
