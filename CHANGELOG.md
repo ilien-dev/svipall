@@ -16,6 +16,14 @@ links under it are the pages in order, and a page not linked there is not publis
 - Same-page links in `docs/faq.md`, `docs/features.md`, `docs/captcha.md` and `docs/privacy.md`
   that pointed at headings no longer in those files now point at the page that holds them.
 
+## [2.7.0](https://github.com/ilien-dev/svipall/compare/v2.6.0...v2.7.0) (2026-11-29)
+
+
+### Features
+
+* keep a local journal of every call served ([#63](https://github.com/ilien-dev/svipall/issues/63)) ([df25417](https://github.com/ilien-dev/svipall/commit/df25417d7dbda04b56ee27fa6e782f1c10598a2a))
+* say how svipall reached each harness in update --check ([#64](https://github.com/ilien-dev/svipall/issues/64)) ([a88b50a](https://github.com/ilien-dev/svipall/commit/a88b50a3461f97ff9647ffab7e923535901fdfc0))
+
 ## [2.6.0](https://github.com/ilien-dev/svipall/compare/v2.5.0...v2.6.0) (2026-11-29)
 
 
