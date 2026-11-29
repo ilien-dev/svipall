@@ -87,7 +87,8 @@ COMMANDS:
                             each (--detect, the default), or install it into one: the plugin
                             for Claude Code; for the others the skill, mcp or mcp+skill. Wires
                             the harness to the svipall-mcp next to this binary, never a copy.
-                            --dry-run says what would change and writes nothing.
+                            Another method than the one there switches: the new one goes in,
+                            then the old one comes out. --dry-run says what would change.
     config show            Show effective settings (secrets redacted).
     config set key=value... Save validated settings; the next command uses them automatically.
     config preset local|auto|emulated|native

@@ -4,7 +4,9 @@
 //! installed comes from `update::installations`, so `setup` and `update` can never disagree about
 //! it. An install never copies a binary: it points the harness at the `svipall-mcp` next to the
 //! running `svipall`, and the skill files it writes are the ones compiled into this build, so they
-//! match its commands and need no network.
+//! match its commands and need no network. A method other than the one installed is a switch: the
+//! new one is installed first and only then is the old one removed, so svipall never loads twice
+//! and a failed install leaves the old method working.
 //!
 //! Where each harness keeps things is borrowed, not guessed:
 //! - vercel-labs/skills `src/agents.ts` (MIT): `CODEX_HOME` or `~/.codex` for Codex with its
@@ -240,6 +242,8 @@ struct Install {
     default: &'static str,
     /// The same as `default`, named for the reader who asks which one to pick.
     recommended: &'static str,
+    /// The method svipall is in this harness by now (`kind` in method words), or None.
+    current: Option<&'static str>,
     note: Option<String>,
 }
 
@@ -292,6 +296,7 @@ pub fn detect(m: &Machine) -> Value {
                 ));
             }
             let default = methods[0];
+            let current = found.as_ref().map(|i| method_of(i.kind));
             Detected {
                 id: h.key,
                 name: h.name,
@@ -308,6 +313,7 @@ pub fn detect(m: &Machine) -> Value {
                     methods,
                     default,
                     recommended: default,
+                    current,
                     note: (!notes.is_empty()).then(|| notes.join(" ")),
                 },
                 evidence,
@@ -332,8 +338,13 @@ pub struct Outcome {
     /// Copies of configs taken before editing them.
     pub backups: Vec<String>,
     pub dry_run: bool,
-    /// Declined because svipall already reaches this harness another way; `note` says how.
+    /// Declined because the harness reads a svipall skill setup did not write; `note` says where.
     pub refused: bool,
+    /// The parts of the method installed before (`plugin`, `skill`, `mcp`) that this switch
+    /// removed, after the new method was in place.
+    pub switch_from: Vec<String>,
+    /// Files deleted and config entries taken out, as `<file>: <entry>`.
+    pub removed: Vec<String>,
 }
 
 /// Runs a program with arguments and returns its stdout. Injected so tests never spawn one.
@@ -344,11 +355,198 @@ enum Step {
         path: PathBuf,
         text: String,
         backup: bool,
+        /// The entry this write takes out, when it is a removal.
+        removes: Option<String>,
     },
     Run {
         program: PathBuf,
         args: Vec<String>,
     },
+    /// A file setup wrote, deleted after a copy is kept outside every skills folder.
+    Delete {
+        path: PathBuf,
+    },
+}
+
+/// What each method is made of.
+fn parts(method: &str) -> &'static [&'static str] {
+    match method {
+        "plugin" => &["plugin"],
+        "skill" => &["skill"],
+        "mcp" => &["mcp"],
+        _ => &["mcp", "skill"],
+    }
+}
+
+/// The method a detected `kind` stands for.
+fn method_of(kind: &str) -> &'static str {
+    match kind {
+        "plugin" => "plugin",
+        "mcp" => "mcp",
+        "mcp + skill" => "mcp+skill",
+        _ => "skill",
+    }
+}
+
+/// The skill files setup writes for `h`, and only those.
+fn skill_files(h: &Harness, m: &Machine) -> Vec<(PathBuf, &'static str)> {
+    let dir = h.skills_dir(m);
+    let mut files = vec![
+        (dir.join("svipall/SKILL.md"), SKILL),
+        (dir.join("svipall-update/SKILL.md"), UPDATE_SKILL),
+    ];
+    if h.id == Id::OpenCode {
+        files.push((
+            m.config_home.join("opencode/commands/svipall-update.md"),
+            OPENCODE_COMMAND,
+        ));
+    }
+    files
+}
+
+/// The svipall plugins Claude Code has recorded, as `(id, scope)`.
+fn plugin_records(m: &Machine) -> Vec<(String, String)> {
+    let Ok(text) = std::fs::read_to_string(m.home.join(".claude/plugins/installed_plugins.json"))
+    else {
+        return Vec::new();
+    };
+    let Ok(v) = serde_json::from_str::<Value>(&text) else {
+        return if text.contains("\"svipall@") {
+            vec![(PLUGIN.into(), "user".into())]
+        } else {
+            Vec::new()
+        };
+    };
+    let mut out = Vec::new();
+    for (id, installs) in v["plugins"].as_object().into_iter().flatten() {
+        if !id.starts_with("svipall@") {
+            continue;
+        }
+        let scopes: Vec<String> = installs
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|i| i["scope"].as_str().map(String::from))
+            .collect();
+        if scopes.is_empty() {
+            out.push((id.clone(), "user".into()));
+        }
+        out.extend(scopes.into_iter().map(|s| (id.clone(), s)));
+    }
+    out
+}
+
+/// Whether the user-level MCP config of `h` has a `svipall` entry.
+fn has_mcp_entry(h: &Harness, m: &Machine) -> bool {
+    let config = h.mcp_config(m);
+    let Ok(text) = std::fs::read_to_string(&config) else {
+        return false;
+    };
+    match h.id {
+        Id::Codex => text
+            .parse::<toml_edit::DocumentMut>()
+            .map(|d| {
+                d.get("mcp_servers")
+                    .and_then(|s| s.get("svipall"))
+                    .is_some()
+            })
+            .unwrap_or_else(|_| text.contains("svipall")),
+        _ => {
+            let table = if h.id == Id::OpenCode {
+                "mcp"
+            } else {
+                "mcpServers"
+            };
+            serde_json::from_str::<Value>(&text)
+                .map(|v| v.get(table).and_then(|t| t.get("svipall")).is_some())
+                .unwrap_or_else(|_| text.contains("svipall-mcp"))
+        }
+    }
+}
+
+/// The parts of svipall setup itself could have put in `h` at user scope, that are there now.
+fn present(h: &Harness, m: &Machine) -> Vec<&'static str> {
+    let mut found = Vec::new();
+    if h.id == Id::Claude && !plugin_records(m).is_empty() {
+        found.push("plugin");
+    }
+    if has_mcp_entry(h, m) {
+        found.push("mcp");
+    }
+    if skill_files(h, m).iter().any(|(p, _)| p.is_file()) {
+        found.push("skill");
+    }
+    found
+}
+
+/// The steps that take `part` out of `h`. Planned before anything is installed, so a removal
+/// that cannot be done stops the switch while nothing has changed yet.
+fn removal(h: &Harness, m: &Machine, part: &str) -> Result<Vec<Step>> {
+    let mut steps = Vec::new();
+    match part {
+        "plugin" => {
+            let claude = m.which("claude").context(
+                "the svipall plugin is removed with Claude Code's `claude` command, which is not \
+                 on PATH, so nothing was changed; install Claude Code's CLI, or keep the plugin",
+            )?;
+            for (id, scope) in plugin_records(m) {
+                if scope != "user" {
+                    bail!(
+                        "the svipall plugin is installed at {scope} scope in a project, which \
+                         setup does not touch, so nothing was changed; remove it there with \
+                         `claude plugin uninstall {id} --scope {scope}`"
+                    );
+                }
+                steps.push(Step::Run {
+                    program: claude.clone(),
+                    args: words(&["plugin", "uninstall", &id, "--scope", "user"]),
+                });
+            }
+        }
+        "skill" => {
+            for (path, _) in skill_files(h, m) {
+                if path.is_file() {
+                    steps.push(Step::Delete { path });
+                }
+            }
+        }
+        _ => {
+            let config = h.mcp_config(m);
+            if h.id == Id::Claude {
+                if let Some(claude) = m.which("claude") {
+                    steps.push(Step::Run {
+                        program: claude,
+                        args: words(&["mcp", "remove", "--scope", "user", "svipall"]),
+                    });
+                    return Ok(steps);
+                }
+            }
+            let (text, entry) = match h.id {
+                Id::Codex => (codex_without(&config)?, "mcp_servers.svipall"),
+                Id::OpenCode => (
+                    json_without(&config, "mcp", "remove mcp.svipall from it by hand")?,
+                    "mcp.svipall",
+                ),
+                _ => (
+                    json_without(
+                        &config,
+                        "mcpServers",
+                        "remove mcpServers.svipall from it by hand",
+                    )?,
+                    "mcpServers.svipall",
+                ),
+            };
+            if let Some(text) = text {
+                steps.push(Step::Write {
+                    removes: Some(format!("{}: {entry}", shown(&config))),
+                    path: config,
+                    text,
+                    backup: true,
+                });
+            }
+        }
+    }
+    Ok(steps)
 }
 
 /// Install svipall into `harness` by `method` (its default when `None`). Idempotent: what is
@@ -387,40 +585,9 @@ pub fn install(
         backups: Vec::new(),
         dry_run,
         refused: false,
+        switch_from: Vec::new(),
+        removed: Vec::new(),
     };
-
-    // The plugin brings its own skill and MCP entry: beside a hand-made one, svipall would load
-    // twice. Refused in both directions rather than removing something the user put there.
-    if h.id == Id::Claude {
-        if let Some(found) = &existing {
-            let conflict = match (found.kind, method) {
-                ("plugin", "plugin") => None,
-                ("plugin", _) => Some(format!(
-                    "Claude Code already has svipall through its plugin, which carries the skill \
-                     and the MCP server, so nothing was installed. To use the {method} method \
-                     instead, remove the plugin first: claude plugin uninstall {PLUGIN}"
-                )),
-                (kind, "plugin") => Some(format!(
-                    "Claude Code already reaches svipall through {kind} ({}); the plugin beside \
-                     it would load svipall twice, so nothing was installed. Remove those first \
-                     (the svipall and svipall-update folders in ~/.claude/skills, and \
-                     `claude mcp remove --scope user svipall`), then run this again.",
-                    found
-                        .paths
-                        .iter()
-                        .map(|p| shown(p))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                )),
-                _ => None,
-            };
-            if let Some(note) = conflict {
-                out.refused = true;
-                out.note = Some(note);
-                return Ok(out);
-            }
-        }
-    }
 
     // A skill copied somewhere else this harness reads (a project folder, OpenCode's older
     // `~/.opencode`) would be a second svipall skill beside the one written here.
@@ -445,13 +612,27 @@ pub fn install(
         }
     }
 
+    // What else is there that this method does not include: it goes once the new one is in, so
+    // svipall never loads twice and a failed install leaves the old method working.
+    let before = present(h, m);
+    let wanted = parts(method);
+    let leaving: Vec<&str> = before
+        .iter()
+        .copied()
+        .filter(|p| !wanted.contains(p))
+        .collect();
+    let mut removals = Vec::new();
+    for part in &leaving {
+        removals.extend(removal(h, m, part)?);
+    }
+
     let mut steps = Vec::new();
     if method == "plugin" {
         let claude = m.which("claude").context(
             "claude is not on PATH, so the plugin cannot be installed from here; install Claude \
              Code's CLI, or use --method skill",
         )?;
-        if existing.as_ref().map(|i| i.kind) != Some("plugin") {
+        if !before.contains(&"plugin") {
             if !knows_marketplace(m) {
                 steps.push(Step::Run {
                     program: claude.clone(),
@@ -465,23 +646,13 @@ pub fn install(
         }
     }
     if method.contains("skill") {
-        let dir = h.skills_dir(m);
-        let mut files = vec![
-            (dir.join("svipall/SKILL.md"), SKILL),
-            (dir.join("svipall-update/SKILL.md"), UPDATE_SKILL),
-        ];
-        if h.id == Id::OpenCode {
-            files.push((
-                m.config_home.join("opencode/commands/svipall-update.md"),
-                OPENCODE_COMMAND,
-            ));
-        }
-        for (path, text) in files {
+        for (path, text) in skill_files(h, m) {
             if std::fs::read_to_string(&path).ok().as_deref() != Some(text) {
                 steps.push(Step::Write {
                     path,
                     text: text.into(),
                     backup: false,
+                    removes: None,
                 });
             }
         }
@@ -490,26 +661,25 @@ pub fn install(
         steps.extend(mcp_step(h, m)?);
     }
 
-    if steps.is_empty() {
+    if steps.is_empty() && removals.is_empty() {
         out.already = true;
         let kind = existing.map_or(method, |i| i.kind);
-        let mut note = format!(
+        out.note = Some(format!(
             "Nothing to change: {} already has svipall ({kind}).",
             h.name
-        );
-        if method == "skill" && kind.contains("mcp") {
-            note.push_str(&format!(
-                " Its MCP entry stays in {}; remove it there to run on the skill alone.",
-                shown(&h.mcp_config(m))
-            ));
-        }
-        out.note = Some(note);
+        ));
         return Ok(out);
     }
 
-    for step in steps {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    for step in steps.into_iter().chain(removals) {
         match step {
-            Step::Write { path, text, backup } => {
+            Step::Write {
+                path,
+                text,
+                backup,
+                removes,
+            } => {
                 if !dry_run {
                     if backup && path.is_file() {
                         let copy = backup_path(&path);
@@ -525,6 +695,7 @@ pub fn install(
                         .with_context(|| format!("writing {}", path.display()))?;
                 }
                 out.changed.push(shown(&path));
+                out.removed.extend(removes);
             }
             Step::Run { program, args } => {
                 let line = format!("{} {}", shown(&program), args.join(" "));
@@ -533,9 +704,47 @@ pub fn install(
                 }
                 out.ran.push(line);
             }
+            Step::Delete { path } => {
+                if !dry_run {
+                    // Kept under ~/.svipall: a copy left in a skills folder would load as a
+                    // second skill.
+                    let rel = path.strip_prefix(&m.home).unwrap_or(&path);
+                    let rel: PathBuf = rel
+                        .components()
+                        .filter(|c| matches!(c, std::path::Component::Normal(_)))
+                        .collect();
+                    let copy = m
+                        .home
+                        .join(".svipall/backups")
+                        .join(format!("setup-{stamp}"))
+                        .join(rel);
+                    if let Some(parent) = copy.parent() {
+                        std::fs::create_dir_all(parent)
+                            .with_context(|| format!("creating {}", parent.display()))?;
+                    }
+                    std::fs::copy(&path, &copy)
+                        .with_context(|| format!("backing up {}", path.display()))?;
+                    out.backups.push(shown(&copy));
+                    std::fs::remove_file(&path)
+                        .with_context(|| format!("removing {}", path.display()))?;
+                    // A skill's own folder goes too, only when nothing else is left in it.
+                    if let Some(parent) = path.parent().filter(|_| path.ends_with("SKILL.md")) {
+                        let _ = std::fs::remove_dir(parent);
+                    }
+                }
+                out.removed.push(shown(&path));
+            }
         }
     }
-    out.note = Some(restart_note(h, method, m));
+    out.switch_from = leaving.iter().map(|p| p.to_string()).collect();
+    let mut note = restart_note(h, method, m);
+    if !leaving.is_empty() {
+        note.push_str(&format!(
+            " Switched from {}, which was removed once {method} was in place, so svipall loads once.",
+            leaving.join(" and ")
+        ));
+    }
+    out.note = Some(note);
     Ok(out)
 }
 
@@ -584,6 +793,7 @@ fn mcp_step(h: &Harness, m: &Machine) -> Result<Vec<Step>> {
         path: config.clone(),
         text,
         backup: true,
+        removes: None,
     };
     if h.id == Id::Claude {
         // Claude Code rewrites ~/.claude.json while it runs, so its own command registers the
@@ -710,6 +920,44 @@ fn codex_entry(path: &Path, mcp: &str) -> Result<Option<String>> {
     }
     entry.insert("command", toml_edit::value(mcp));
     Ok(Some(doc.to_string()))
+}
+
+/// The config without `<table>.svipall`, or None when it has none. Refuses a file that is not
+/// plain JSON, as `json_entry` does.
+fn json_without(path: &Path, table: &str, instead: &str) -> Result<Option<String>> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Ok(None);
+    };
+    let mut root = match serde_json::from_str::<Value>(&text) {
+        Ok(v) if v.is_object() => v,
+        _ => bail!(
+            "{} is not plain JSON (comments, perhaps), so nothing was changed; {instead}",
+            shown(path)
+        ),
+    };
+    let removed = root
+        .get_mut(table)
+        .and_then(Value::as_object_mut)
+        .and_then(|t| t.remove("svipall"));
+    match removed {
+        Some(_) => Ok(Some(serde_json::to_string_pretty(&root)? + "\n")),
+        None => Ok(None),
+    }
+}
+
+/// Codex's config.toml without `[mcp_servers.svipall]`, or None when it has none.
+fn codex_without(path: &Path) -> Result<Option<String>> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Ok(None);
+    };
+    let mut doc: toml_edit::DocumentMut = text
+        .parse()
+        .with_context(|| format!("{} is not valid TOML, so nothing was changed", shown(path)))?;
+    let removed = doc
+        .get_mut("mcp_servers")
+        .and_then(|s| s.as_table_like_mut())
+        .and_then(|s| s.remove("svipall"));
+    Ok(removed.map(|_| doc.to_string()))
 }
 
 /// `svipall setup`: detection without `harness`, an install with it.

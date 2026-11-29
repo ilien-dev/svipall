@@ -165,55 +165,278 @@ fn the_claude_skill_method_copies_both_skills_under_claude() {
     );
 }
 
-#[test]
-fn the_plugin_and_a_hand_copied_claude_skill_are_never_both_installed() {
-    // The plugin carries its own skill and MCP entry; a second copy beside it means two svipall
-    // skills competing for the same request. Either direction is refused, with the way out named.
-    let h = home("conflict");
-    let mut m = machine(&h);
-    on_path(&mut m, "claude");
-    setup::install(&m, "claude-code", Some("skill"), false, &mut never_run).unwrap();
-    let out = setup::install(&m, "claude-code", Some("plugin"), false, &mut never_run).unwrap();
-    assert!(
-        out.refused && out.changed.is_empty() && out.ran.is_empty(),
-        "{out:?}"
-    );
-    let note = out.note.unwrap();
-    assert!(
-        note.contains("cli + skill") && note.contains("skills"),
-        "{note}"
-    );
-
-    let h = home("conflict-plugin");
+/// Claude Code with the svipall plugin recorded at user scope, and `claude` on PATH.
+fn with_plugin(tag: &str) -> (PathBuf, Machine) {
+    let h = home(tag);
     let mut m = machine(&h);
     on_path(&mut m, "claude");
     std::fs::create_dir_all(h.join(".claude/plugins")).unwrap();
     std::fs::write(
         h.join(".claude/plugins/installed_plugins.json"),
-        r#"{"plugins":{"svipall@svipall":[{"scope":"user"}]}}"#,
+        r#"{"version":2,"plugins":{"svipall@svipall":[{"scope":"user"}]}}"#,
     )
     .unwrap();
-    for method in ["skill", "mcp"] {
-        let out = setup::install(&m, "claude-code", Some(method), false, &mut never_run).unwrap();
-        assert!(out.refused, "{method}: {out:?}");
-        assert!(out.note.as_deref().unwrap().contains("plugin"), "{out:?}");
+    (h, m)
+}
+
+fn strings(v: &[&str]) -> Vec<String> {
+    v.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+fn claude_switches_from_the_plugin_to_the_skill_installing_first() {
+    let (h, m) = with_plugin("plugin-to-skill");
+    let skill = h.join(".claude/skills/svipall/SKILL.md");
+    let mut ran: Vec<Vec<String>> = Vec::new();
+    let out = setup::install(
+        &m,
+        "claude-code",
+        Some("skill"),
+        false,
+        &mut |_: &Path, a: &[String]| {
+            assert!(
+                skill.is_file(),
+                "the skill is in place before the plugin goes"
+            );
+            ran.push(a.to_vec());
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        ran,
+        vec![strings(&[
+            "plugin",
+            "uninstall",
+            "svipall@svipall",
+            "--scope",
+            "user"
+        ])],
+        "only the plugin goes; the marketplace stays"
+    );
+    assert_eq!(out.switch_from, ["plugin"], "{out:?}");
+    assert!(!out.refused && !out.already, "{out:?}");
+    assert_eq!(std::fs::read_to_string(&skill).unwrap(), setup::SKILL);
+    assert!(out.ran[0].ends_with("plugin uninstall svipall@svipall --scope user"));
+}
+
+#[test]
+fn claude_switches_from_the_skill_to_the_plugin_and_keeps_everything_else() {
+    let h = home("skill-to-plugin");
+    let mut m = machine(&h);
+    on_path(&mut m, "claude");
+    setup::install(&m, "claude-code", Some("skill"), false, &mut never_run).unwrap();
+    let skills = h.join(".claude/skills");
+    std::fs::create_dir_all(skills.join("other")).unwrap();
+    std::fs::write(skills.join("other/SKILL.md"), "mine").unwrap();
+    std::fs::write(skills.join("svipall-update/notes.txt"), "mine").unwrap();
+
+    let mut ran: Vec<Vec<String>> = Vec::new();
+    let out = setup::install(
+        &m,
+        "claude-code",
+        Some("plugin"),
+        false,
+        &mut |_: &Path, a: &[String]| {
+            assert!(
+                skills.join("svipall/SKILL.md").is_file(),
+                "the skill stays until the plugin is in"
+            );
+            ran.push(a.to_vec());
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        ran,
+        vec![
+            strings(&["plugin", "marketplace", "add", "ilien-dev/svipall"]),
+            strings(&["plugin", "install", "svipall@svipall", "--scope", "user"]),
+        ]
+    );
+    assert_eq!(out.switch_from, ["skill"], "{out:?}");
+    assert!(!skills.join("svipall").exists(), "the emptied folder goes");
+    assert!(!skills.join("svipall-update/SKILL.md").exists());
+    assert_eq!(
+        std::fs::read_to_string(skills.join("svipall-update/notes.txt")).unwrap(),
+        "mine"
+    );
+    assert_eq!(
+        std::fs::read_to_string(skills.join("other/SKILL.md")).unwrap(),
+        "mine"
+    );
+    assert_eq!(out.removed.len(), 2, "{out:?}");
+    assert_eq!(out.backups.len(), 2, "{out:?}");
+    for backup in &out.backups {
+        let text = std::fs::read_to_string(backup).unwrap();
+        assert!(
+            text == setup::SKILL || text == setup::UPDATE_SKILL,
+            "{backup}"
+        );
+        assert!(
+            !Path::new(backup).starts_with(&skills),
+            "a backup inside the skills folder would load as a second skill: {backup}"
+        );
     }
+}
+
+#[test]
+fn codex_switches_from_the_skill_to_mcp_and_back() {
+    let h = home("codex-switch");
+    let m = machine(&h);
+    std::fs::create_dir_all(&m.codex_home).unwrap();
+    let config = m.codex_home.join("config.toml");
+    std::fs::write(
+        &config,
+        "# mine\nmodel = \"o3\"\n\n[mcp_servers.other]\ncommand = \"x\"\n",
+    )
+    .unwrap();
+    setup::install(&m, "codex", Some("skill"), false, &mut never_run).unwrap();
+
+    let out = setup::install(&m, "codex", Some("mcp"), false, &mut never_run).unwrap();
+    assert_eq!(out.switch_from, ["skill"], "{out:?}");
+    assert!(!h.join(".agents/skills/svipall").exists(), "{out:?}");
+    let report = setup::detect(&m);
+    assert_eq!(entry(&report, "codex")["svipall"]["kind"], "mcp");
+    assert_eq!(entry(&report, "codex")["install"]["current"], "mcp");
+
+    let out = setup::install(&m, "codex", Some("skill"), false, &mut never_run).unwrap();
+    assert_eq!(out.switch_from, ["mcp"], "{out:?}");
+    let after = std::fs::read_to_string(&config).unwrap();
+    assert!(after.starts_with("# mine\nmodel = \"o3\""), "{after}");
+    let parsed: toml::Value = toml::from_str(&after).unwrap();
+    assert!(parsed["mcp_servers"].get("svipall").is_none(), "{after}");
+    assert_eq!(
+        parsed["mcp_servers"]["other"]["command"].as_str(),
+        Some("x")
+    );
+    assert!(
+        out.backups.iter().any(|b| b.contains("config.toml.bak-")),
+        "{out:?}"
+    );
+    assert_eq!(
+        entry(&setup::detect(&m), "codex")["install"]["current"],
+        "skill"
+    );
+}
+
+#[test]
+fn opencode_mcp_plus_skill_to_skill_drops_only_the_mcp_entry() {
+    let h = home("opencode-switch");
+    let m = machine(&h);
+    let dir = m.config_home.join("opencode");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("opencode.json"),
+        r#"{"theme":"x","mcp":{"other":{"type":"remote"}}}"#,
+    )
+    .unwrap();
+    setup::install(&m, "opencode", Some("mcp+skill"), false, &mut never_run).unwrap();
+    let out = setup::install(&m, "opencode", Some("skill"), false, &mut never_run).unwrap();
+    assert_eq!(out.switch_from, ["mcp"], "{out:?}");
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("opencode.json")).unwrap()).unwrap();
+    assert_eq!(v["theme"], "x");
+    assert_eq!(v["mcp"]["other"]["type"], "remote");
+    assert!(v["mcp"].get("svipall").is_none(), "{v}");
+    assert!(dir.join("skills/svipall/SKILL.md").is_file());
+    assert!(dir.join("commands/svipall-update.md").is_file());
+}
+
+#[test]
+fn choosing_the_method_already_installed_changes_nothing() {
+    let (_, m) = with_plugin("same");
+    let out = setup::install(&m, "claude-code", Some("plugin"), false, &mut never_run).unwrap();
+    assert!(out.already && out.switch_from.is_empty(), "{out:?}");
+    let h = home("same-codex");
+    let m = machine(&h);
+    setup::install(&m, "codex", Some("mcp+skill"), false, &mut never_run).unwrap();
+    let out = setup::install(&m, "codex", Some("mcp+skill"), false, &mut never_run).unwrap();
+    assert!(
+        out.already && out.switch_from.is_empty() && out.changed.is_empty(),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn a_failed_install_removes_nothing() {
+    let h = home("failed");
+    let mut m = machine(&h);
+    on_path(&mut m, "claude");
+    setup::install(&m, "claude-code", Some("skill"), false, &mut never_run).unwrap();
+    let err = setup::install(
+        &m,
+        "claude-code",
+        Some("plugin"),
+        false,
+        &mut |_: &Path, a: &[String]| {
+            if a[1] == "install" {
+                anyhow::bail!("no network")
+            }
+            Ok(String::new())
+        },
+    )
+    .unwrap_err();
+    assert!(format!("{err:#}").contains("no network"), "{err:#}");
+    assert_eq!(
+        std::fs::read_to_string(h.join(".claude/skills/svipall/SKILL.md")).unwrap(),
+        setup::SKILL
+    );
+    assert!(h.join(".claude/skills/svipall-update/SKILL.md").is_file());
+}
+
+#[test]
+fn a_switch_that_could_not_remove_the_old_method_installs_nothing() {
+    // The plugin is removed with `claude`; without it on PATH, nothing starts.
+    let (h, mut m) = with_plugin("no-cli");
+    m.path.clear();
+    let err = setup::install(&m, "claude-code", Some("skill"), false, &mut never_run).unwrap_err();
+    assert!(format!("{err:#}").contains("claude"), "{err:#}");
     assert!(!h.join(".claude/skills/svipall").exists());
 }
 
 #[test]
-fn a_harness_without_a_plugin_adds_methods_up_instead_of_duplicating() {
-    // Codex with the skill, then MCP: one integration, `mcp + skill`, never a second skill.
-    let h = home("additive");
+fn a_dry_run_of_a_switch_lists_both_sides_and_touches_nothing() {
+    let (h, m) = with_plugin("dry-switch");
+    let out = setup::install(&m, "claude-code", Some("skill"), true, &mut never_run).unwrap();
+    assert!(out.dry_run, "{out:?}");
+    assert_eq!(out.switch_from, ["plugin"]);
+    assert_eq!(out.changed.len(), 2, "{out:?}");
+    assert!(
+        out.ran.iter().any(|r| r.contains("plugin uninstall")),
+        "{out:?}"
+    );
+    assert!(!h.join(".claude/skills").exists());
+
+    let h = home("dry-switch-codex");
     let m = machine(&h);
     setup::install(&m, "codex", Some("skill"), false, &mut never_run).unwrap();
-    let out = setup::install(&m, "codex", Some("mcp"), false, &mut never_run).unwrap();
-    assert!(!out.refused && out.changed.len() == 1, "{out:?}");
-    let out = setup::install(&m, "codex", Some("skill"), false, &mut never_run).unwrap();
-    assert!(out.already, "{out:?}");
-    assert!(
-        out.note.as_deref().unwrap_or_default().contains("MCP"),
-        "says the MCP entry is still there: {out:?}"
+    let out = setup::install(&m, "codex", Some("mcp"), true, &mut never_run).unwrap();
+    assert_eq!(out.removed.len(), 2, "{out:?}");
+    assert!(h.join(".agents/skills/svipall/SKILL.md").is_file());
+    assert!(!m.codex_home.join("config.toml").exists());
+    let value = serde_json::to_value(&out).unwrap();
+    for key in ["switch_from", "removed", "refused", "backups"] {
+        assert!(value.get(key).is_some(), "{key} in {value}");
+    }
+}
+
+#[test]
+fn detection_says_which_method_is_selected() {
+    let (h, m) = with_plugin("current");
+    std::fs::create_dir_all(h.join(".agents/skills/svipall")).unwrap();
+    std::fs::write(h.join(".agents/skills/svipall/SKILL.md"), "x").unwrap();
+    let report = setup::detect(&m);
+    assert_eq!(
+        entry(&report, "claude-code")["install"]["current"],
+        "plugin"
+    );
+    assert_eq!(entry(&report, "codex")["install"]["current"], "skill");
+    assert!(entry(&report, "cursor")["install"]["current"].is_null());
+    setup::install(&m, "opencode", Some("mcp+skill"), false, &mut never_run).unwrap();
+    assert_eq!(
+        entry(&setup::detect(&m), "opencode")["install"]["current"],
+        "mcp+skill"
     );
 }
 

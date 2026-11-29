@@ -263,13 +263,14 @@ svipall setup
   "evidence":["~/.claude","claude on PATH"],
   "svipall":{"present":false,"kind":null,"paths":[]},
   "install":{"available":true,"methods":["plugin","skill","mcp"],
-             "default":"plugin","recommended":"plugin","note":null}}]}
+             "default":"plugin","recommended":"plugin","current":null,"note":null}}]}
 ```
 
 A harness counts as detected when its home exists (`~/.claude`, `$CODEX_HOME` or `~/.codex`,
 `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`, `~/.opencode`, `~/.cursor`) or its command
 is on PATH. `kind` uses the same words as `svipall update --check`: `plugin`, `mcp + skill`,
-`mcp` or `cli + skill`.
+`mcp` or `cli + skill`. `install.current` gives that same answer as a method name (`plugin`,
+`skill`, `mcp` or `mcp+skill`), and is `null` while the harness has no svipall.
 
 Show the user what an install would change, then install with the method they chose:
 
@@ -290,7 +291,7 @@ The result names what changed:
 ```json
 {"harness":"codex","method":"skill","changed":["C:/Users/x/.agents/skills/svipall/SKILL.md"],
  "already":false,"note":"Restart Codex so it reads the new skill.","ran":[],"backups":[],
- "dry_run":false,"refused":false}
+ "dry_run":false,"refused":false,"switch_from":[],"removed":[]}
 ```
 
 The skill files come from inside the binary, so they match its version and need no download. The
@@ -300,12 +301,46 @@ in it. When it cannot parse the file (an OpenCode config with comments, say) it 
 alone and names the command to use instead. Run it twice and the second run reports
 `"already": true` without touching anything.
 
-In Claude Code the plugin already carries the skill and the MCP entry, so setup will not put a
-hand-made copy beside it, or the plugin beside a hand-made copy. It answers `"refused": true` and
-the `note` says what to remove first. It deletes nothing itself. In the other harnesses the methods
-add up: `mcp` after `skill` gives `mcp + skill`, with one copy of each file. A svipall skill the
-harness already reads from another folder (this project's skills folder, or OpenCode's older
-`~/.opencode/skills`) gets the same refusal, because a second copy would compete with it.
+#### Switching methods
+
+You can always pick the method. If the harness already has svipall another way, setup switches it:
+it installs the new method and only then removes the old one, so svipall never loads twice. Claude
+Code going from the plugin to `skill` copies the skills and then runs
+`claude plugin uninstall svipall@svipall --scope user`. The marketplace stays. Going back to
+`plugin`, setup installs the plugin first, then deletes the two `SKILL.md` files it had copied.
+Codex on `skill` that you move to `mcp` gets its `[mcp_servers.svipall]` entry and loses the
+skill. Picking `skill` while on `mcp+skill` drops only the MCP entry. Picking the method that is
+already there changes nothing and answers `"already": true`.
+
+```json
+{"harness":"claude-code","method":"skill","changed":["C:/Users/x/.claude/skills/svipall/SKILL.md",
+ "C:/Users/x/.claude/skills/svipall-update/SKILL.md"],"already":false,
+ "note":"Restart Claude Code so it reads the new skill. Switched from plugin, which was removed once skill was in place, so svipall loads once.",
+ "ran":["C:/Users/x/AppData/Roaming/npm/claude.cmd plugin uninstall svipall@svipall --scope user"],
+ "backups":[],"dry_run":false,"refused":false,"switch_from":["plugin"],"removed":[]}
+```
+
+`switch_from` lists what was removed: `plugin`, `skill` or `mcp`. `removed` lists each file
+deleted and each config entry taken out, as `<file>: <entry>`. `--dry-run` fills in both, along
+with the commands in `ran`, and touches nothing.
+
+Only what setup installs itself ever goes: the `svipall` and `svipall-update` skill files,
+OpenCode's `/svipall-update` command, the `svipall` MCP entry at user scope, and the plugin at
+user scope. Before deleting a skill file, setup copies it to
+`~/.svipall/backups/setup-<timestamp>/`, because a copy left next to it would load as a second
+skill. Its folder goes only if nothing else is left in it. A config file gets the usual
+`.bak-<timestamp>` copy. For Claude Code's MCP entry, setup runs
+`claude mcp remove --scope user svipall` when `claude` is on PATH.
+
+The whole removal is worked out before anything is installed. When one part of it cannot be done
+(the plugin while `claude` is not on PATH, a config it cannot parse, a plugin installed for one
+project only), setup stops with an error and changes nothing. A failed install leaves the old
+method in place and working.
+
+One case still gets a refusal. When the harness already reads a svipall skill from a folder
+setup does not manage (this project's skills folder, or OpenCode's older `~/.opencode/skills`),
+the answer is `"refused": true`. Setup will not delete that copy, and a second one would compete
+with it.
 
 Project scope is not covered. For that, and for any other harness, follow the rest of this section.
 
