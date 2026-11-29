@@ -98,12 +98,16 @@ fn the_whole_tool_list_fits_a_budget() {
     //
     // 2.1 measures 19 927: `web_video` learned to show a video, which is five arguments
     // (`start`, `end`, `at`, `crop`, `query`) and one sentence saying they exist, 486 characters.
+    //
+    // 2.6 measures 20 096: `web_status log=calls` reads the journal, which is two arguments (`id`
+    // for one call whole, `text` to find and narrow) and two words on `log`. The filters ride inside
+    // `text` (`reason:login ok:false`) rather than as five arguments of their own.
     let total: usize = tools()
         .iter()
         .map(|t| t.name.len() + description(t).len() + schema_len(t))
         .sum();
     assert!(
-        total <= 20_000,
+        total <= 20_100,
         "the tool list is {total} chars; the model reads all of it on every request"
     );
 }

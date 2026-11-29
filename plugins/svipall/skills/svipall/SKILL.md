@@ -272,6 +272,7 @@ Twelve tools; a mode of a tool is an argument, not another tool.
 | What changed since last time | `web_watch action=diff` once, `action=add` on a schedule |
 | Something remembered across sessions | `web_notes` |
 | Why a domain is slow or blocked | `web_status log=summary` |
+| What an earlier call returned | `web_status log=calls` (`text="reason:login"`, `id=N` for one) |
 | Current state, and resets | `web_status` (`sections` for more) |
 
 `browser` actions are `click, type, fill, press, hover, select, scroll, wait, eval, goto, verify,

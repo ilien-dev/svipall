@@ -1,0 +1,19 @@
+# The record of every call, shared by the server that writes it and the desktop app that reads it.
+# Kept free of svipall-core (and of tokio) on purpose: the desktop app links this crate and nothing
+# else of the server, so its size and its start-up do not carry the fetching stack.
+[package]
+name = "svipall-journal"
+version.workspace = true
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "The local journal of every call svipall served: who asked, every attempt, where it stopped and what came back"
+repository.workspace = true
+
+[dependencies]
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+flate2 = { version = "1.0", default-features = false, features = ["rust_backend"] }
+
+[dev-dependencies]
+tempfile = "3"

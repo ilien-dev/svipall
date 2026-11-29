@@ -180,6 +180,14 @@ pub struct Config {
     /// Look up the latest release at most once a day and say when this one is older. Off, the
     /// only request to GitHub is the one `svipall update` makes when asked.
     pub update_check: bool,
+    /// Keep the journal: one record of every call served, with its attempts, where it stopped and
+    /// what came back, in `journal.db`. Read by `web_status log=calls` and the desktop app.
+    pub journal: bool,
+    /// Days a call stays in the journal.
+    pub journal_days: u32,
+    /// What the journal keeps of returned content, compressed, in MB. Past it the oldest pages go
+    /// first; the records of their calls stay.
+    pub journal_content_mb: u64,
     /// Local exits svipall starts and keeps alive: an `ssh -D` tunnel, a Tor daemon, anything that
     /// ends up serving SOCKS5 on a loopback port. Each one is the exit
     /// `socks5h://127.0.0.1:<socks_port>`, which a `web_route` pool then names like any proxy.
@@ -262,6 +270,9 @@ impl Default for Config {
             api_key: String::new(),
             max_jobs: 2,
             update_check: true,
+            journal: true,
+            journal_days: 30,
+            journal_content_mb: 512,
             tunnels: Vec::new(),
         }
     }

@@ -10,6 +10,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*svipall.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "svipall hook claude-call",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "Stop": [

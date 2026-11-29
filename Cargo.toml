@@ -9,6 +9,7 @@ members = [
     "crates/svipall",
     "crates/svipall-models",
     "crates/svipall-quic",
+    "crates/svipall-journal",
     "bench",
 ]
 resolver = "2"

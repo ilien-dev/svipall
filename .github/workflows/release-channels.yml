@@ -202,7 +202,7 @@ jobs:
           if [ -n "$STORED" ]; then echo "stored=true" >> "$GITHUB_OUTPUT"; fi
           # Dependency order, written out rather than derived: `cargo publish --workspace` would
           # order these itself, and would also stop at the first crate already on the registry.
-          crates="svipall-extract svipall-cdp svipall-quic svipall-models svipall-core"
+          crates="svipall-extract svipall-journal svipall-cdp svipall-quic svipall-models svipall-core"
           crates="$crates svipall-solver svipall-dashboard svipall-http svipall"
           # crates.io refuses a request with no User-Agent, and it refuses it with a 403 that
           # reads exactly like "this crate is not published".

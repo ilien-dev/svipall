@@ -50,8 +50,11 @@ COMMANDS:
                             Search without an API key. --engine all merges every engine,
                             --engine news searches recent articles.
     map <url>               A site's URLs from robots.txt, sitemaps and feeds.
-    log [--view recent|summary] [--summary] [--domain D] [--since SECS] [--limit N]
+    log [--view recent|summary|calls] [--summary] [--calls] [--domain D] [--since SECS] [--limit N]
+        [--id N] [--find 'WORDS reason:login ok:false']
                             What this installation has been doing, and which walls it met.
+                            --calls reads the journal: every call, who asked, each attempt,
+                            where it stopped; --id N one call with what it returned.
     notes <get|set|list|delete> [key] [value] [--prefix P]
                             Remember something between runs.
     watch <add|list|check|remove> [url] [--every SECS] [--selector CSS] [--label L]
@@ -213,7 +216,11 @@ async fn command() {
         .with_writer(std::io::stderr)
         .init();
 
-    match run(&args).await {
+    let started = std::time::Instant::now();
+    let at = svipall::journal::now_ms();
+    let outcome = run(&args).await;
+    journal_cli(&args, &outcome, started.elapsed().as_millis() as u64, at);
+    match outcome {
         Ok(value) => {
             println!(
                 "{}",
@@ -234,6 +241,48 @@ async fn command() {
             std::process::exit(1);
         }
     }
+}
+
+/// Commands that read the web, and so belong in the journal. The rest (`config`, `doctor`,
+/// `update`, `serve`, `log`…) manage svipall itself.
+const JOURNALED: &[&str] = &[
+    "fetch", "crawl", "probe", "snapshot", "video", "capture", "search", "map", "watch",
+];
+
+/// Writes a CLI call into the journal before the process ends. The caller is named only when the
+/// environment says who it is (`CLAUDECODE`); a shell is just the terminal.
+fn journal_cli(args: &[String], outcome: &anyhow::Result<Value>, ms: u64, at: i64) {
+    if !JOURNALED.contains(&args[0].as_str()) {
+        return;
+    }
+    let Ok(cfg) = svipall_core::config::load_in(&svipall_core::config::home_dir()) else {
+        return;
+    };
+    let flags = Flags::parse(&args[1..]);
+    let first = flags.positional.first().cloned().unwrap_or_default();
+    let key = if first.contains("://") {
+        "url"
+    } else {
+        "query"
+    };
+    let call_args = serde_json::json!({ key: first, "argv": &args[1..] });
+    let client = match svipall::update::Harness::from_env() {
+        svipall::update::Harness::ClaudeCode => "claude-code",
+        _ => "terminal",
+    };
+    let origin = svipall::journal::Origin {
+        entry: svipall_journal::Entry::Cli,
+        client: Some(client.into()),
+        ..Default::default()
+    };
+    let tool = format!("web_{}", args[0].replace('-', "_"));
+    let call = match outcome {
+        Ok(v) => svipall::journal::build_call(&origin, &tool, &call_args, Ok(v), ms, at),
+        Err(e) => {
+            svipall::journal::build_call(&origin, &tool, &call_args, Err(&format!("{e:#}")), ms, at)
+        }
+    };
+    svipall::journal::record_now(&cfg, &call);
 }
 
 async fn run(args: &[String]) -> anyhow::Result<Value> {
@@ -408,6 +457,8 @@ async fn run(args: &[String]) -> anyhow::Result<Value> {
             view: Some(flags.value("view").unwrap_or_else(|| {
                 if flags.has("summary") {
                     "summary"
+                } else if flags.has("calls") || flags.has("id") {
+                    "calls"
                 } else {
                     "recent"
                 }
@@ -416,6 +467,8 @@ async fn run(args: &[String]) -> anyhow::Result<Value> {
             domain: flags.value("domain"),
             since_secs: flags.number("since").map(|n| n as i64),
             limit: flags.number("limit"),
+            id: flags.number("id").map(|n| n as i64),
+            text: flags.value("find"),
         }),
         "notes" => {
             let action = first.unwrap_or_else(|| "list".into());
@@ -608,6 +661,7 @@ async fn run(args: &[String]) -> anyhow::Result<Value> {
 /// Listed, not inferred: see `Flags::parse`.
 const SWITCHES: &[&str] = &[
     "text",
+    "calls",
     "mobile",
     "isolated",
     "dfs",
@@ -689,8 +743,8 @@ const SPECS: &[Spec] = &[
     },
     Spec {
         name: "log",
-        switches: &["summary"],
-        values: &["view", "domain", "since", "limit"],
+        switches: &["summary", "calls"],
+        values: &["view", "domain", "since", "limit", "id", "find"],
     },
     Spec {
         name: "notes",

@@ -92,12 +92,63 @@ pub fn turn_end(notice: Option<String>) -> Value {
 ///
 /// Unknown event names answer with an empty object rather than an error. A hook that fails is a
 /// hook that interrupts somebody's turn to tell them about itself.
+/// The model that wrote one tool call, read from the transcript lines that hold it.
+///
+/// Claude Code's `PreToolUse` input names the call (`tool_use_id`) and its transcript; the
+/// assistant message whose content carries that `tool_use` says which model wrote it. Only that
+/// exact message counts: a model is never inferred from a neighbouring turn.
+pub fn model_for(transcript_tail: &str, tool_use_id: &str) -> Option<String> {
+    transcript_tail
+        .lines()
+        .rev()
+        .filter(|l| l.contains(tool_use_id))
+        .find_map(|line| {
+            let v: Value = serde_json::from_str(line).ok()?;
+            let message = v.get("message")?;
+            let holds = message.get("content")?.as_array()?.iter().any(|c| {
+                c.get("type").and_then(Value::as_str) == Some("tool_use")
+                    && c.get("id").and_then(Value::as_str) == Some(tool_use_id)
+            });
+            holds
+                .then(|| message.get("model")?.as_str().map(str::to_string))
+                .flatten()
+        })
+}
+
+/// The last few megabytes of a transcript: the message being executed is at its end, and a long
+/// session's file is not read whole on every tool call.
+fn transcript_tail(path: &str) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    const TAIL: u64 = 2 * 1024 * 1024;
+    let mut f = std::fs::File::open(path).ok()?;
+    let len = f.metadata().ok()?.len();
+    f.seek(SeekFrom::Start(len.saturating_sub(TAIL))).ok()?;
+    let mut bytes = Vec::new();
+    f.read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// `PreToolUse` on svipall's own MCP tools: write down which model is making this call, for the
+/// journal to join when the call arrives. Never blocks and never answers anything.
+fn claude_call(event: &Value) -> Value {
+    let s = |k: &str| event.get(k).and_then(Value::as_str);
+    if let (Some(id), Some(path)) = (s("tool_use_id"), s("transcript_path")) {
+        if let Some(model) = transcript_tail(path).and_then(|t| model_for(&t, id)) {
+            if let Some(journal) = crate::journal::open() {
+                let _ = journal.hint(id, &model, s("session_id"), crate::journal::now_ms());
+            }
+        }
+    }
+    json!({})
+}
+
 pub fn run(event: &str) -> anyhow::Result<Value> {
     let mut raw = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut raw)?;
     let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
     Ok(match event {
         "claude-web" => claude_web(&parsed, strict_armed()),
+        "claude-call" => claude_call(&parsed),
         "turn-end" => {
             let session = parsed
                 .get("session_id")
@@ -111,4 +162,37 @@ pub fn run(event: &str) -> anyhow::Result<Value> {
         }
         _ => json!({}),
     })
+}
+
+#[cfg(test)]
+mod model_tests {
+    use super::model_for;
+
+    #[test]
+    fn the_model_is_the_one_on_the_message_that_holds_the_call() {
+        let tail = [
+            r#"{"type":"assistant","message":{"model":"claude-sonnet-5-5","content":[{"type":"tool_use","id":"toolu_A","name":"x"}]}}"#,
+            r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_B"}]}}"#,
+            r#"{"type":"assistant","message":{"model":"claude-opus-5-5","content":[{"type":"text","text":"hi"},{"type":"tool_use","id":"toolu_B","name":"y"}]}}"#,
+        ]
+        .join("
+");
+        assert_eq!(
+            model_for(&tail, "toolu_B").as_deref(),
+            Some("claude-opus-5-5")
+        );
+        assert_eq!(
+            model_for(&tail, "toolu_A").as_deref(),
+            Some("claude-sonnet-5-5")
+        );
+        // A result that only mentions the id is not the message that made the call.
+        assert_eq!(
+            model_for(
+                r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_C"}]}}"#,
+                "toolu_C"
+            ),
+            None
+        );
+        assert_eq!(model_for(&tail, "toolu_missing"), None);
+    }
 }

@@ -6547,12 +6547,16 @@ impl SvipallServer {
     }
 
     fn log_json_unmasked(&self, p: WebLogParams) -> anyhow::Result<Value> {
-        let Some(store) = self.store.as_ref() else {
-            anyhow::bail!("the log needs the database, which could not be opened");
-        };
         let since = p.since_secs.unwrap_or(3_600).max(0);
-        match p.view.as_deref().unwrap_or("recent") {
+        let view = p.view.as_deref().unwrap_or("recent");
+        let store = match (self.store.as_ref(), view) {
+            (Some(store), _) => Some(store),
+            (None, "calls") => None,
+            (None, _) => anyhow::bail!("the log needs the database, which could not be opened"),
+        };
+        match view {
             "summary" => {
+                let Some(store) = store else { unreachable!() };
                 let rows: Vec<Value> = store
                     .request_summary(since)
                     .into_iter()
@@ -6568,6 +6572,7 @@ impl SvipallServer {
                 Ok(json!({"view": "summary", "since_secs": since, "domains": rows}))
             }
             "recent" => {
+                let Some(store) = store else { unreachable!() };
                 let lines = store.recent_requests(
                     p.domain.as_deref(),
                     since,
@@ -6580,7 +6585,46 @@ impl SvipallServer {
                     "requests": lines,
                 }))
             }
-            other => anyhow::bail!("unknown view '{other}'; use recent or summary"),
+            "calls" => {
+                let Some(journal) = crate::journal::open() else {
+                    anyhow::bail!("the journal could not be opened");
+                };
+                if let Some(id) = p.id {
+                    let call = journal
+                        .get(id)?
+                        .ok_or_else(|| anyhow::anyhow!("no call {id} in the journal"))?;
+                    return Ok(json!({"view": "calls", "call": call}));
+                }
+                let mut filter =
+                    svipall_journal::Filter::from_query(p.text.as_deref().unwrap_or(""));
+                filter.since_ms = Some(crate::journal::now_ms() - since * 1000);
+                filter.domain = p.domain.clone().or(filter.domain);
+                filter.limit = Some(p.limit.unwrap_or(50).clamp(1, 500) as u32);
+                let calls = journal.list(&filter)?;
+                let facets = journal.facets(&svipall_journal::Filter {
+                    limit: None,
+                    offset: None,
+                    ..filter
+                })?;
+                // A listing is for finding a call: each row without the response, which `id` returns.
+                let rows: Vec<Value> = calls
+                    .into_iter()
+                    .map(|c| {
+                        json!({
+                            "id": c.id, "at_ms": c.at_ms, "entry": c.entry, "client": c.client,
+                            "model": c.model, "tool": c.tool, "target": c.target, "ok": c.ok,
+                            "blocked_reason": c.blocked_reason, "tier_used": c.tier_used,
+                            "attempts": c.attempts.iter().filter(|a| a.ms.is_some()).count(),
+                            "exit": c.exit, "status": c.status, "ms": c.duration_ms,
+                            "error": c.error,
+                        })
+                    })
+                    .collect();
+                Ok(
+                    json!({"view": "calls", "since_secs": since, "count": rows.len(), "facets": facets, "calls": rows}),
+                )
+            }
+            other => anyhow::bail!("unknown view '{other}'; use recent, summary or calls"),
         }
     }
 
@@ -9561,8 +9605,14 @@ pub fn slim_schema(schema: &mut serde_json::Map<String, Value>) {
     }
 }
 
-impl ServerHandler for SvipallServer {
-    async fn call_tool(
+impl SvipallServer {
+    /// The configuration this server runs with.
+    pub fn cfg(&self) -> &Config {
+        &self.cfg
+    }
+
+    /// What `call_tool` does, apart from journaling it.
+    async fn serve_call(
         &self,
         mut request: CallToolRequestParam,
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
@@ -9630,6 +9680,64 @@ impl ServerHandler for SvipallServer {
             }
         }
         Ok(result)
+    }
+}
+
+impl ServerHandler for SvipallServer {
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParam,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<CallToolResult, McpError> {
+        // Every call goes into the journal as the client received it, refusals and errors too.
+        let started = std::time::Instant::now();
+        let at = crate::journal::now_ms();
+        let tool = request.name.to_string();
+        let args = Value::Object(request.arguments.clone().unwrap_or_default());
+        let info = context.peer.peer_info();
+        let origin = crate::journal::Origin {
+            entry: svipall_journal::Entry::Mcp,
+            client: info.map(|i| i.client_info.name.clone()),
+            client_version: info.map(|i| i.client_info.version.clone()),
+            model: None,
+        };
+        // Claude Code names each tool call in `_meta`; its plugin hook reported the model under the
+        // same id a moment ago (`svipall hook claude-call`), and the journal joins the two on it.
+        let tool_use_id = context
+            .meta
+            .0
+            .get("claudecode/toolUseId")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let result = self.serve_call(request, context).await;
+        let ms = started.elapsed().as_millis() as u64;
+        let call = match &result {
+            Ok(r) => {
+                let text: String = r
+                    .content
+                    .iter()
+                    .flatten()
+                    .filter_map(|c| c.raw.as_text().map(|t| t.text.as_str()))
+                    .next()
+                    .unwrap_or_default()
+                    .to_string();
+                let value = serde_json::from_str::<Value>(&text)
+                    .unwrap_or_else(|_| json!({ "content": text }));
+                let failed = r.is_error.unwrap_or(false);
+                if failed {
+                    crate::journal::build_call(&origin, &tool, &args, Err(&text), ms, at)
+                } else {
+                    crate::journal::build_call(&origin, &tool, &args, Ok(&value), ms, at)
+                }
+            }
+            Err(e) => crate::journal::build_call(&origin, &tool, &args, Err(&e.message), ms, at),
+        };
+        let call = svipall_journal::Call {
+            tool_use_id,
+            ..call
+        };
+        crate::journal::record(&self.cfg, call);
+        result
     }
 
     async fn list_tools(
