@@ -20,6 +20,7 @@ pub fn screen(s: State) -> impl IntoElement {
                 .gap(px(20.0))
                 .child(hero(&r))
                 .child(when(r.update_available, move || warning(s)))
+                .child(harnesses(&r))
                 .child(
                     view()
                         .flex_row()
@@ -94,8 +95,15 @@ fn not_checked(s: State) -> impl IntoElement {
 }
 
 fn hero(r: &crate::update::Report) -> impl IntoElement {
+    let behind = r.behind().count();
     let (kicker, title, body) = if r.update_available {
         (t!("update.kicker"), t!("update.title"), t!("update.body"))
+    } else if behind > 0 {
+        (
+            t!("update.behind_kicker"),
+            t!("update.behind_title", n = behind),
+            t!("update.behind_body", version = r.current),
+        )
     } else {
         (
             t!("update.current_kicker"),
@@ -238,6 +246,12 @@ fn install(s: State, r: &crate::update::Report) -> View {
     let command = r.install_command.clone();
     let to_copy = command.clone();
     let url = r.release_url.clone();
+    // Only skills behind: nothing closes, and the command is `svipall update`.
+    let stub = if r.update_available {
+        t!("update.stub_body")
+    } else {
+        t!("update.stub_skills")
+    };
     panel()
         .p(px(18.0))
         .gap(px(12.0))
@@ -304,7 +318,7 @@ fn install(s: State, r: &crate::update::Report) -> View {
         }))
         .child(when(
             move || s.show_command.get(),
-            || {
+            move || {
                 view()
                     .gap(px(6.0))
                     .p(px(12.0))
@@ -314,7 +328,7 @@ fn install(s: State, r: &crate::update::Report) -> View {
                     .border_color(RED)
                     .child(red_cap(t!("update.stub_cap")))
                     .child(
-                        text(t!("update.stub_body"))
+                        text(stub.clone())
                             .text_size(px(13.0))
                             .line_height(LineHeight::Multiple(1.5)),
                     )
@@ -371,7 +385,92 @@ fn actions(s: State, r: &crate::update::Report) -> impl IntoElement {
             s.settings.dismissed.set(latest.clone());
             s.screen.set(Screen::Traffic);
         }))
-        .child(when(r.update_available, move || {
+        .child(when(r.needs_update(), move || {
             primary(t!("update.now"), move || s.show_command.set(true))
         }))
+}
+
+/// Every harness that has svipall, the version it runs and what an update does to it, then the
+/// list of exactly what `Update now` changes.
+fn harnesses(r: &crate::update::Report) -> View {
+    let mut will: Vec<String> = Vec::new();
+    if r.update_available {
+        will.push(t!("update.executable"));
+    }
+    will.extend(
+        r.behind()
+            .filter(|i| !i.is_plugin())
+            .map(|i| i.harness.clone()),
+    );
+    let summary = if will.is_empty() {
+        t!("update.none_behind")
+    } else {
+        t!("update.will_update", list = will.join(", "))
+    };
+    let rows: Vec<View> = r
+        .installations
+        .iter()
+        .map(|i| {
+            let (state, red) = match i.outdated {
+                None => (t!("update.h_unknown"), false),
+                Some(false) => (t!("update.h_current"), false),
+                Some(true) if i.is_plugin() => (t!("update.h_plugin"), true),
+                Some(true) => (t!("update.h_updates"), true),
+            };
+            let version = i.version.clone().unwrap_or_else(|| t!("update.h_older"));
+            view()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(12.0))
+                .px(px(12.0))
+                .py(px(10.0))
+                .rounded(px(10.0))
+                .border_1()
+                .border_color(if red { RED } else { LN })
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(12.0))
+                        .child(
+                            text(i.harness.clone())
+                                .text_size(px(14.0))
+                                .font_weight(FontWeight::MEDIUM),
+                        )
+                        .child(mono(i.kind.clone(), 12.0).text_color(TX3)),
+                )
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(14.0))
+                        .child(mono(version, 12.0).text_color(TX2))
+                        .child(mono(state, 12.0).text_color(if red { RED_TEXT } else { TX2 })),
+                )
+        })
+        .collect();
+    let empty = rows.is_empty();
+    panel()
+        .p(px(18.0))
+        .gap(px(10.0))
+        .child(
+            text(t!("update.harnesses"))
+                .role(AccessibilityRole::Header)
+                .text_size(px(19.0))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .child(when(empty, || {
+            text(t!("update.no_harness"))
+                .text_size(px(13.0))
+                .text_color(TX2)
+        }))
+        .children(rows)
+        .child(
+            text(summary)
+                .text_size(px(14.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(if will.is_empty() { TX2 } else { TX }),
+        )
 }

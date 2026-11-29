@@ -299,3 +299,81 @@ fn each_harness_says_how_svipall_reached_it_and_what_an_update_touches() {
     assert_eq!(by("Cursor").updates, vec!["skill", "bin"]);
     assert!(found.iter().all(|i| i.harness != "OpenCode"), "{found:?}");
 }
+
+/// One harness can be behind while another is current: the plugin updated by Claude Code, a skill
+/// copied into Codex by hand months ago. Each installation says its version and whether it is behind.
+#[test]
+fn each_installation_says_whether_it_is_behind_the_latest_release() {
+    let root = std::env::temp_dir().join(format!("svipall-behind-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (home, project) = (root.join("home"), root.join("project"));
+    let write = |p: std::path::PathBuf, body: &str| {
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    };
+    write(
+        home.join(".claude/plugins/installed_plugins.json"),
+        r#"{"version":2,"plugins":{"svipall@svipall":[{"scope":"user","version":"2.9.0"}]}}"#,
+    );
+    write(
+        home.join(".agents/skills/svipall/SKILL.md"),
+        "an older skill",
+    );
+    // Line endings rewritten by git or an editor do not make a copy different.
+    write(
+        home.join(".cursor/skills/svipall/SKILL.md"),
+        &svipall::setup::SKILL.replace('\n', "\r\n"),
+    );
+    let release = r#"{"tag_name":"v2.9.0","html_url":"https://example.test/v2.9.0"}"#;
+    let exe = Path::new("/home/alice/.local/bin/svipall");
+
+    let mut current = update::report_from_release("2.9.0", release, exe).unwrap();
+    current.installations = update::installations(&home, &project);
+    update::settle(&mut current);
+    let by = |r: &update::UpdateReport, h: &str| {
+        r.installations
+            .iter()
+            .find(|i| i.harness == h)
+            .unwrap_or_else(|| panic!("{h}: {:?}", r.installations))
+            .clone()
+    };
+    let claude = by(&current, "Claude Code");
+    assert_eq!(
+        (claude.version.as_deref(), claude.outdated),
+        (Some("2.9.0"), false)
+    );
+    let codex = by(&current, "Codex");
+    assert_eq!((codex.version, codex.outdated), (None, true));
+    let cursor = by(&current, "Cursor");
+    assert_eq!(
+        (cursor.version.as_deref(), cursor.outdated),
+        (Some("2.9.0"), false)
+    );
+    // Nothing newer to install, but a stale skill: the step is `svipall update`, not the installer.
+    assert!(!current.update_available);
+    assert!(
+        current.install_command.ends_with(" update"),
+        "{}",
+        current.install_command
+    );
+
+    // An older binary: every installation is behind, the plugin by its own version.
+    let mut older = update::report_from_release("2.8.0", release, exe).unwrap();
+    write(
+        home.join(".claude/plugins/installed_plugins.json"),
+        r#"{"version":2,"plugins":{"svipall@svipall":[{"scope":"user","version":"2.8.0"}]}}"#,
+    );
+    older.installations = update::installations(&home, &project);
+    update::settle(&mut older);
+    assert!(
+        older.installations.iter().all(|i| i.outdated),
+        "{:?}",
+        older.installations
+    );
+    assert_eq!(by(&older, "Claude Code").version.as_deref(), Some("2.8.0"));
+    assert!(
+        older.install_command.contains("/v2.9.0/install."),
+        "{}",
+        older.install_command
+    );
+}

@@ -192,6 +192,7 @@ pub async fn check() -> Result<UpdateReport> {
         &dirs::home_dir().unwrap_or_default(),
         &std::env::current_dir().unwrap_or_default(),
     );
+    settle(&mut report);
     Ok(report)
 }
 
@@ -543,6 +544,11 @@ pub struct Installation {
     pub updates: Vec<&'static str>,
     /// The files it was found by.
     pub paths: Vec<PathBuf>,
+    /// The version it runs: the plugin's own, or this binary's for an MCP entry and for skills
+    /// identical to the ones it ships. None when a skill differs, which makes it older.
+    pub version: Option<String>,
+    /// Behind the latest release: what `settle` found an update would change for this harness.
+    pub outdated: bool,
 }
 
 /// Every harness that has svipall, found by its plugin record, its MCP configuration or a skill
@@ -611,6 +617,7 @@ pub fn installations_at(
             .map(|d| d.join("svipall/SKILL.md"))
             .filter(|f| f.is_file())
             .collect();
+        let version = has_plugin.then(|| plugin_version(&plugin)).flatten();
         let (kind, updates) = match (has_plugin, !mcp.is_empty(), !skills.is_empty()) {
             (true, _, _) => ("plugin", vec!["plugin", "bin"]),
             (false, true, true) => ("mcp + skill", vec!["skill", "bin"]),
@@ -625,9 +632,90 @@ pub fn installations_at(
             kind,
             updates,
             paths,
+            version,
+            outdated: false,
         });
     }
     out
+}
+
+/// The highest svipall version Claude Code recorded, from any scope.
+fn plugin_version(record: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(record).ok()?;
+    let doc: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let plugins = doc.get("plugins").unwrap_or(&doc).as_object()?;
+    plugins
+        .iter()
+        .filter(|(name, _)| name.starts_with("svipall@"))
+        .flat_map(|(_, entry)| match entry {
+            serde_json::Value::Array(scopes) => scopes.iter().collect(),
+            one => vec![one],
+        })
+        .filter_map(|e| semver::Version::parse(e.get("version")?.as_str()?).ok())
+        .max()
+        .map(|v| v.to_string())
+}
+
+/// A copy the same as the text this binary ships, whatever its line endings.
+fn same_text(path: &Path, shipped: &str) -> bool {
+    // `lines` drops the `\r` of a `\r\n`; trailing spaces and blank lines do not count.
+    let norm = |s: &str| {
+        s.lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim_end()
+            .to_string()
+    };
+    std::fs::read_to_string(path).is_ok_and(|t| norm(&t) == norm(shipped))
+}
+
+/// Says, for each installation, which version it runs and whether it is behind `latest`, and
+/// names the step for the case where only skills are behind: `svipall update`, which refreshes
+/// them, instead of reinstalling a binary that is already current.
+pub fn settle(report: &mut UpdateReport) {
+    let latest = semver::Version::parse(&report.latest).ok();
+    for install in &mut report.installations {
+        if install.kind == "plugin" {
+            let have = install
+                .version
+                .as_deref()
+                .and_then(|v| semver::Version::parse(v).ok());
+            install.outdated = match (have, &latest) {
+                (Some(have), Some(latest)) => have < *latest,
+                _ => true,
+            };
+            continue;
+        }
+        let skills: Vec<&PathBuf> = install
+            .paths
+            .iter()
+            .filter(|p| p.ends_with("svipall/SKILL.md"))
+            .collect();
+        let shipped = skills.iter().all(|skill| {
+            let update = skill
+                .parent()
+                .and_then(Path::parent)
+                .map(|d| d.join("svipall-update/SKILL.md"))
+                .filter(|p| p.is_file());
+            same_text(skill, crate::setup::SKILL)
+                && update.is_none_or(|u| same_text(&u, crate::setup::UPDATE_SKILL))
+        });
+        install.version = shipped.then(|| report.current.clone());
+        install.outdated = report.update_available || !shipped;
+    }
+    let stale_skills = report
+        .installations
+        .iter()
+        .any(|i| i.outdated && i.kind != "plugin");
+    if !report.update_available && stale_skills {
+        let exe = report.executable.display();
+        report.install_command = if cfg!(windows) {
+            format!("& \"{exe}\" update")
+        } else {
+            format!("\"{exe}\" update")
+        };
+    }
 }
 
 async fn refresh_skill_copies(version: &str) -> Vec<String> {

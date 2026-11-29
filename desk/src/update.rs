@@ -23,6 +23,45 @@ pub struct Report {
     pub release_url: String,
     #[serde(default)]
     pub note: Option<String>,
+    /// Every harness that has svipall, each with the version it runs.
+    #[serde(default)]
+    pub installations: Vec<Installation>,
+}
+
+/// One harness that has svipall, as the CLI found it.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct Installation {
+    pub harness: String,
+    /// `plugin`, `mcp + skill`, `mcp` or `cli + skill`.
+    #[serde(default)]
+    pub kind: String,
+    /// None for a skill older than the binary, or from a CLI that does not say.
+    #[serde(default)]
+    pub version: Option<String>,
+    /// None from a CLI that predates the field: unknown, not current.
+    #[serde(default)]
+    pub outdated: Option<bool>,
+}
+
+impl Installation {
+    /// Claude Code updates its plugin through the marketplace, not `svipall update`.
+    pub fn is_plugin(&self) -> bool {
+        self.kind == "plugin"
+    }
+}
+
+impl Report {
+    /// The harnesses behind the latest release.
+    pub fn behind(&self) -> impl Iterator<Item = &Installation> {
+        self.installations
+            .iter()
+            .filter(|i| i.outdated == Some(true))
+    }
+
+    /// A newer binary, or a harness whose copy is behind.
+    pub fn needs_update(&self) -> bool {
+        self.update_available || self.behind().next().is_some()
+    }
 }
 
 /// A running svipall process.
@@ -179,6 +218,27 @@ mod tests {
             ("2.4.0", "2.6.0", "installer")
         );
         assert_eq!(r.note, None);
+    }
+
+    #[test]
+    fn the_harnesses_behind_are_the_ones_an_update_changes() {
+        let text = r#"{"current":"2.9.0","latest":"2.9.0","update_available":false,
+          "installations":[
+            {"harness":"Claude Code","kind":"plugin","version":"2.9.0","outdated":false},
+            {"harness":"Codex","kind":"cli + skill","version":null,"outdated":true},
+            {"harness":"Cursor","kind":"mcp","version":"2.9.0","outdated":false}]}"#;
+        let r = parse(text).unwrap();
+        let behind: Vec<&str> = r.behind().map(|i| i.harness.as_str()).collect();
+        assert_eq!(behind, ["Codex"]);
+        assert!(r.needs_update());
+        // An older CLI says nothing per harness: that is not "all current".
+        let old = parse(
+            r#"{"current":"2.8.0","latest":"2.8.0","update_available":false,
+          "installations":[{"harness":"Codex","kind":"cli + skill"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(old.installations[0].outdated, None);
+        assert!(!old.needs_update());
     }
 
     #[test]
