@@ -174,6 +174,71 @@ impl IntoResponse for RestError {
 /// A layer rather than a check inside each handler, for the reason the dashboard already documents:
 /// inside a handler it would sit behind `Json`'s own validation, so an unauthenticated caller with a
 /// malformed body would be rejected for the wrong reason and the gate would never run.
+/// Writes each tool call into the journal as the client received it. Runs inside `require_key`,
+/// so a request without the key is refused before anything about it is kept. A read of the
+/// journal itself is not a call to record, and neither is a job's polling.
+async fn journal_call(
+    State(state): State<Rest>,
+    req: axum::extract::Request,
+    next: middleware::Next,
+) -> axum::response::Response {
+    let path = req.uri().path().to_string();
+    if req.method() != axum::http::Method::POST || !state.server.cfg().journal || path == "/v1/log"
+    {
+        return next.run(req).await;
+    }
+    let started = std::time::Instant::now();
+    let at = crate::journal::now_ms();
+    let client = req
+        .headers()
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let (parts, body) = req.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, 64 * 1024 * 1024).await else {
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Json(json!({"error": "body too large"})),
+        )
+            .into_response();
+    };
+    let args: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let response = next
+        .run(axum::extract::Request::from_parts(
+            parts,
+            axum::body::Body::from(bytes),
+        ))
+        .await;
+    let (parts, body) = response.into_parts();
+    let Ok(out) = axum::body::to_bytes(body, 256 * 1024 * 1024).await else {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": "response too large"})),
+        )
+            .into_response();
+    };
+    let tool = format!("web_{}", path.trim_start_matches("/v1/"));
+    let origin = crate::journal::Origin {
+        entry: svipall_journal::Entry::Rest,
+        client,
+        ..Default::default()
+    };
+    let value: Value = serde_json::from_slice(&out).unwrap_or(Value::Null);
+    let ms = started.elapsed().as_millis() as u64;
+    let call = if parts.status.is_success() {
+        crate::journal::build_call(&origin, &tool, &args, Ok(&value), ms, at)
+    } else {
+        let why = value
+            .get("error")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| parts.status.to_string());
+        crate::journal::build_call(&origin, &tool, &args, Err(&why), ms, at)
+    };
+    crate::journal::record(state.server.cfg(), call);
+    axum::response::Response::from_parts(parts, axum::body::Body::from(out))
+}
+
 async fn require_key(
     State(state): State<Rest>,
     req: axum::extract::Request,
@@ -464,6 +529,7 @@ pub fn router(
                 },
             ),
         )
+        .route_layer(middleware::from_fn_with_state(state.clone(), journal_call))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_key));
 
     Router::new()

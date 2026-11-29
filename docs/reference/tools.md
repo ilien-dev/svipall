@@ -171,10 +171,12 @@ Read-only: no. Reaches the network: no.
 | `configure` | any |  | Object: browser and session policy settings to save |
 | `domain` | string |  | log: only this domain |
 | `forget_tier` | string |  | Domain: its learned tier |
+| `id` | integer |  | log calls: one call, whole |
 | `limit` | integer |  | log recent: default 50 |
-| `log` | string |  | summary (half-blocked or slow domains) \| recent (last events) |
+| `log` | string |  | summary (half-blocked or slow domains) \| recent (last events) \| calls (journal) |
 | `sections` | string |  | "all", or names from the summary's `sections`, comma-separated |
 | `since_secs` | integer |  | log: default 3600 |
+| `text` | string |  | log calls: words, client: reason: ok:false |
 
 ## `web_setup`
 

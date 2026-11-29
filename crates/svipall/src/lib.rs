@@ -20,6 +20,7 @@ pub mod handoff;
 pub mod hooks;
 /// Work that outlives the request that asked for it.
 pub mod jobs;
+pub mod journal;
 /// `json_path`: the fields of a JSON answer the caller asked for.
 pub mod json_select;
 pub mod media_session;

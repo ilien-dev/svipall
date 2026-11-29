@@ -28,6 +28,7 @@ path = "src/bin/svipall.rs"
 
 [dependencies]
 svipall-core = { path = "../svipall-core", version = "2.6.0" }
+svipall-journal = { path = "../svipall-journal", version = "2.6.0" }
 svipall-http = { path = "../svipall-http", version = "2.6.0", default-features = false }
 svipall-solver = { path = "../svipall-solver", version = "2.6.0" }
 svipall-dashboard = { path = "../svipall-dashboard", version = "2.6.0" }

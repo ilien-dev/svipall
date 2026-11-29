@@ -146,9 +146,11 @@ Runs the `web_log` operation.
 | Parameter | Type | Required | What it does |
 |---|---|---|---|
 | `domain` | string |  | Only this domain. |
+| `id` | integer |  | calls: one call by its id, with the content it returned. |
 | `limit` | integer |  | Maximum lines for `recent`. Default 50. |
 | `since_secs` | integer |  | How far back to look, in seconds. Default 3600. |
-| `view` | string |  | recent (default) or summary. |
+| `text` | string |  | calls: words to find, and `client:` `tool:` `reason:` `ok:false` `attempts>=N` to narrow. |
+| `view` | string |  | recent (default), summary, or calls (the journal: every call, who asked, its attempts). |
 
 ## `POST /v1/map`
 

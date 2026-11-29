@@ -287,7 +287,10 @@ a spent session is retired rather than changing its face on every request.*
 
 - **Memory across sessions**: `web_notes` key-value store, `web_watch` change monitoring (whole page
   or one CSS region) with `action=diff` for a single comparison, and a queryable request log
-  (`web_status` with `log`) that says which tier answered and which wall appeared.
+  (`web_status` with `log`) that says which tier answered and which wall appeared. `log=calls`
+  reads the journal: every call with its client, model when known, attempts, exit and what it
+  returned; `text` finds words and narrows with `client:`, `tool:`, `reason:`, `ok:false` or
+  `attempts>=N`, and `id=N` returns one call whole.
 - **Secret references in action arguments**: values from `~/.svipall/secrets.env` are substituted
   locally when supported actions execute. This avoids putting values in the original tool call
   but does not redact a site that echoes them in content, screenshots or other returned data.

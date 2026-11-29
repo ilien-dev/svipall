@@ -403,6 +403,7 @@ async fn every_fetch_leaves_a_line_the_operator_can_read_back() {
             domain: None,
             since_secs: Some(3600),
             limit: Some(10),
+            ..Default::default()
         })
         .expect("read");
     let lines = out["requests"].as_array().expect("lines");

@@ -230,8 +230,10 @@ const SPECS: &[Spec] = &[
         open_world: false,
         params: &[
             ("sections", "s", "\"all\", or names from the summary's `sections`, comma-separated"),
-            ("log", "s", "summary (half-blocked or slow domains) | recent (last events)"),
+            ("log", "s", "summary (half-blocked or slow domains) | recent (last events) | calls (journal)"),
             ("domain", "s", "log: only this domain"),
+            ("id", "i", "log calls: one call, whole"),
+            ("text", "s", "log calls: words, client: reason: ok:false"),
             ("since_secs", "i", "log: default 3600"),
             ("limit", "i", "log recent: default 50"),
             ("clear_cooldown", "s", "Domain: cooldown, holds, strikes, visit window, remembered failure"),
@@ -731,7 +733,7 @@ pub fn translate(
             "web_log",
             args,
             &[],
-            &["log", "domain", "since_secs", "limit"],
+            &["log", "domain", "since_secs", "limit", "id", "text"],
             &[("log", "view")],
         ),
         "web_status" => route(

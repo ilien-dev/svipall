@@ -680,11 +680,17 @@ pub struct WebNotesParams {
     pub prefix: Option<String>,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct WebLogParams {
-    /// recent (default) or summary.
+    /// recent (default), summary, or calls (the journal: every call, who asked, its attempts).
     #[serde(default)]
     pub view: Option<String>,
+    /// calls: one call by its id, with the content it returned.
+    #[serde(default)]
+    pub id: Option<i64>,
+    /// calls: words to find, and `client:` `tool:` `reason:` `ok:false` `attempts>=N` to narrow.
+    #[serde(default)]
+    pub text: Option<String>,
     /// Only this domain.
     #[serde(default)]
     pub domain: Option<String>,

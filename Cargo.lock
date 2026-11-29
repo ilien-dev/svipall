@@ -3934,6 +3934,7 @@ dependencies = [
  "svipall-core",
  "svipall-dashboard",
  "svipall-http",
+ "svipall-journal",
  "svipall-models",
  "svipall-solver",
  "symphonia",
@@ -4061,6 +4062,17 @@ dependencies = [
  "wreq",
  "wreq-util",
  "zstd",
+]
+
+[[package]]
+name = "svipall-journal"
+version = "2.6.0"
+dependencies = [
+ "flate2",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

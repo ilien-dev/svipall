@@ -92,6 +92,10 @@ follow: each one is still a single operation and takes the body that operation t
 | `GET` / `POST /v1/status` | `GET` is read-only by construction: `WebStatusParams` carries four *clearing* fields, and a `GET` takes only `?sections=` and cannot reach them |
 | `GET /v1/health` | the one route with no key, so a container healthcheck does not need one |
 
+Every `POST` a tool route answers goes into the journal, with the request's `User-Agent` as the
+client; `/v1/log` with `{"view": "calls"}` reads it back, and `{"view": "calls", "id": N}` returns
+one call with its content.
+
 `/v1/screenshot` returns the JSON `web_view` with `image=true` returns (including `path`, since the PNG is
 written to disk either way) plus `image_base64` when the picture is small enough to be worth
 carrying. That threshold is decided once, in the seam, so MCP and REST cannot disagree about it.

@@ -127,6 +127,7 @@ partial file is fine. The default state directory contains:
 | `reputation.json` | What each address has spent with each host, decaying with a half-life |
 | `svipall.db` | Page cache, crawl frontiers, notes, watches, quality histograms and the request log |
 | `jobs.db` | Challenges seen, how they were answered, and the corpus |
+| `journal.db` | Every call served: who asked, its attempts, where it stopped and what it returned |
 | `profiles/`, `auto_profiles/`, `sessions/` | Named profiles, the per-domain ones the ladder makes, and the one-fetch isolated ones |
 | `models/` | Models you installed, which win over the embedded ones |
 | `browser/` | Chrome for Testing, provisioned automatically when absent or installed explicitly |
@@ -208,6 +209,11 @@ max_jobs = 2                 # long jobs at once — not `parallelism`, which bo
 
 # Updates
 update_check = true          # at most once a day, say when a newer release exists; false = never ask
+
+# Journal (web_status log=calls, svipall log --calls, the desktop app)
+journal = true               # record every call served in journal.db; secrets are redacted first
+journal_days = 30            # how long a call stays
+journal_content_mb = 512     # returned content kept, compressed; past it the oldest pages go first
 
 # Supervised tunnels (see docs/exits.md). One block per tunnel; none by default
 [[tunnels]]

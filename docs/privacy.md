@@ -27,6 +27,13 @@ Lifted out of the README so that file stays readable. Everything here is the sam
   automatic provisioning. Svipall fetches and caches the configured blocklists
   (StevenBlack/hosts and EasyPrivacy by default) when `block_ads=true`. A launched browser may also make its own
   requests, and Svipall is not a network firewall. See [native exposure](configuration.md#automatic-routing-privacy-and-practical-limits).
+- **A local journal of every call.** Each call Svipall answers (MCP, REST or CLI) is written to
+  `~/.svipall/journal.db`: who asked (the client's name and version, and the model when Claude
+  Code's plugin hook reports it), the arguments, every attempt, where the call stopped and what came
+  back. Before anything is stored, values of authenticating headers, cookies, passwords in URLs and
+  request bodies are replaced; a `${NAME}` reference stays as written. Calls are kept for
+  `journal_days` (30) and returned content up to `journal_content_mb` (512, oldest first).
+  `journal = false` turns it off. Nothing in it leaves the machine.
 - **No breaking of access controls.** Svipall evades bot detection on public pages and does not crack
   passwords, bypass paywalls or forge authentication. A login wall is passed by *you*, once, in a
   visible window, and the cookies are kept.
