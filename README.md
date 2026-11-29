@@ -3,9 +3,9 @@
   <img src="assets/hero-light.svg" alt="Svipall: your AI asks what happened in Lisbon today; Svipall, on your computer, visits news.example.org, gets past its checking-your-browser wall on the third way of visiting, and brings the page back to the chat as clean text." width="100%">
 </picture></p>
 
-<h1 align="center">Svipall: a better web reader for your AI app</h1>
+<h1 align="center">Svipall: a local web scraping and web search MCP for your AI app</h1>
 
-<p align="center"><b>The pages your AI's own web search cannot open, read from your own computer.</b></p>
+<p align="center"><b>A free Firecrawl alternative on your own computer. This web search MCP and web scraping MCP converts a website to Markdown for LLM apps, including the pages your AI's own search cannot open.</b></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-0D0D0F?style=flat-square"></a>
@@ -17,6 +17,7 @@
   <a href="https://svipall.ilien.dev">Website</a> ·
   <a href="#what-your-ai-can-do-with-it">What it does</a> ·
   <a href="#how-it-gets-past-a-wall">How</a> ·
+  <a href="#a-firecrawl-alternative-that-runs-on-your-computer">vs Firecrawl</a> ·
   <a href="#install">Install</a> ·
   <a href="#ask-for-something">Use</a> ·
   <a href="#where-your-data-goes">Privacy</a> ·
@@ -41,24 +42,27 @@ wall as if it were the article. There is no account to create and no key to past
 
 - **Open pages that block bots.** News sites, shops and forums that show a waiting screen to
   automated visitors come back as the page itself.
-- **Watch a video.** Your AI gets what is said, as a timeline of captions, and what is shown, as
-  sheets of stills with the time on each.
-- **Search without a key.** It asks several search engines at once and keeps what they agree on.
+- **Watch a video.** It works as a YouTube transcript MCP and more: your AI gets what is said, as
+  a timeline of captions, and what is shown, as sheets of stills with the time on each.
+- **Search without a key.** A web search MCP without API key or account: it asks several search
+  engines at once and keeps what they agree on.
 - **Keep watch on a page.** It checks a page, or one part of it, and says when it changes, such as
   a price that moves.
 - **Turn a list into rows.** A product listing or a table becomes a spreadsheet you can save.
 
 The whole list, tool by tool, is in [docs/features.md](docs/features.md).
 
-## How it gets past a wall
+<a id="how-it-gets-past-a-wall"></a>
+
+## Claude Code web fetch 403? How it gets past the wall
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/how-dark.svg">
   <img src="assets/readme/how-light.svg" alt="The hat climbs a column of five ways of visiting. On fares.example.net it gets in at the third; on members.example.com it stops at a sign-in wall and the AI is told." width="100%">
 </picture></p>
 
-Svipall starts with the lightest way of visiting and only uses a stronger one when a site pushes
-back:
+Where the app's own fetch gets a 403 or a waiting screen, Svipall starts with the lightest way of
+visiting and only uses a stronger one when a site pushes back:
 
 1. **A plain request.** Most pages arrive this way, quickly.
 2. **A hidden browser,** for pages that need JavaScript to show anything.
@@ -67,11 +71,23 @@ back:
    scrolling behave.
 5. **A patient visit,** which answers or waits out a challenge.
 
-It remembers which way worked for each site, so the next visit starts there. A sign-in wall stops
-the climb: Svipall never signs in for you, and your AI is told what happened. The technical version
-is in [docs/architecture.md](docs/architecture.md).
+Steps three and four are what a stealth browser MCP does on every page. Svipall saves them for the
+sites that need them. It remembers which way worked for each site, so the next visit starts there.
+A sign-in wall stops the climb: Svipall never signs in for you, and your AI is told what happened.
+The technical version is in [docs/architecture.md](docs/architecture.md).
 
-## Install
+## A Firecrawl alternative that runs on your computer
+
+The hosted Firecrawl and Tavily APIs, and Crawl4AI's cloud, are services: your AI calls them with a key,
+and each call costs credits. Svipall is one program on your own computer. It does the same jobs
+(search, read a page, crawl a site, hand back Markdown) with no key, no account and no meter, and
+the pages never go to anybody else's server. That makes it a self hosted Firecrawl
+alternative and a Tavily alternative in one install, with nothing to host. What a service has and
+Svipall does not: its proxies and its scale. Svipall visits from your own connection.
+
+<a id="install"></a>
+
+## Install: give Claude internet access in three lines
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
@@ -189,7 +205,8 @@ More answers are in [docs/faq.md](docs/faq.md).
 - **It never signs in for you.** You can sign in to a site once yourself, and Svipall keeps that
   login for later visits.
 - **It brings no proxies.** It visits from your own internet connection unless you set up your own.
-- **It pays no captcha service.** Puzzles are answered on your computer, or by you.
+- **It pays no captcha service.** It is its own captcha solver for AI agents: puzzles are answered
+  on your computer, or by you.
 - **It does not get past every wall.** Some sites refuse it whatever it tries.
 
 The full list is in [docs/limits.md](docs/limits.md).
@@ -204,10 +221,10 @@ modified version you share takes another name. The technical documentation start
 
 <p align="center">
   <sub>
-    <b>Keywords:</b> web access for AI · give Claude internet access · free web search MCP server ·
-    MCP server no API key · read any website with AI · AI web browsing · summarize video with AI ·
-    AI price tracker · website to spreadsheet · local web scraping · MCP server · Model Context
-    Protocol · Claude Code · Cursor · Codex · local-first · privacy · Firecrawl alternative ·
-    Crawl4AI alternative
+    <b>Keywords:</b> web search MCP · web scraping MCP · Firecrawl alternative · website to
+    Markdown for LLM · web search MCP without API key · give Claude internet access · stealth
+    browser MCP · YouTube transcript MCP · Tavily alternative · Crawl4AI alternative · AI price
+    tracker · website to spreadsheet · Model Context Protocol · Claude Code · Cursor · Codex ·
+    local-first
   </sub>
 </p>
