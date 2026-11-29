@@ -12,9 +12,12 @@ use login::{launch_at_login, set_launch_at_login};
 mod brand;
 mod detail;
 mod format;
+mod install;
 mod login;
 mod palette;
 mod settings;
+mod setup;
+mod setup_screen;
 mod store;
 mod traffic;
 mod ui;
@@ -24,6 +27,7 @@ mod update_screen;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use nsh_core::desktop::QuitMode;
@@ -51,6 +55,7 @@ const BACKGROUND_ARG: &str = "--background";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
     Traffic,
+    Setup,
     Update,
 }
 
@@ -105,6 +110,15 @@ pub struct State {
     pub launch_at_login: Signal<bool>,
     pub login_error: Signal<Option<String>>,
     pub show_command: Signal<bool>,
+    /// The Set up screen: the first install, the harnesses and their installs.
+    pub setup: Signal<setup::Model>,
+    /// The local REST API, as last read.
+    pub rest: Signal<Option<install::Rest>>,
+    pub rest_error: Signal<Option<String>>,
+    pub key_shown: Signal<bool>,
+    /// The root component's owner. A task started from a button runs under it, not under the
+    /// button: a button inside a list that the task itself redraws would end the task with it.
+    pub root: Owner,
 }
 
 impl State {
@@ -251,9 +265,154 @@ impl State {
 
     pub fn open_window(&self, screen: Option<Screen>) {
         if let Some(screen) = screen {
-            self.screen.set(screen);
+            self.go(screen);
         }
         self.shown.set(true);
+    }
+
+    /// Runs `task` for as long as the app runs, whatever started it.
+    fn bg(&self, task: impl std::future::Future<Output = ()> + 'static) {
+        self.root.run(|| {
+            spawn(task);
+        });
+    }
+
+    /// Shows a screen, reading what it shows when it needs it.
+    pub fn go(&self, screen: Screen) {
+        self.screen.set(screen);
+        match screen {
+            Screen::Update => self.refresh_processes(),
+            Screen::Setup => {
+                if self.setup.get_untracked().phase == setup::Phase::Idle {
+                    self.detect_harnesses();
+                }
+                self.refresh_rest();
+            }
+            Screen::Traffic => {}
+        }
+    }
+
+    /// Asks the CLI which harnesses are here. Not while an install runs.
+    pub fn detect_harnesses(&self) {
+        let m = self.setup.get_untracked();
+        if m.installing() || matches!(m.bootstrap, setup::Bootstrap::Installing(_)) {
+            return;
+        }
+        let s = *self;
+        s.setup.update(setup::Model::start_detect);
+        s.bg(async move {
+            let found = blocking(|| {
+                let cli = update::find_cli();
+                let detection = match &cli {
+                    Some(path) => setup::detect_with(path),
+                    None => Err(setup::Failure::NotFound),
+                };
+                (cli.map(|p| p.display().to_string()), detection)
+            })
+            .await;
+            let (cli, detection) =
+                found.unwrap_or_else(|e| (None, Err(setup::Failure::Failed(e.to_string()))));
+            s.setup.update(|m| {
+                m.cli = cli;
+                m.detected(detection);
+            });
+        });
+    }
+
+    /// Installs into every harness ticked, one after the other.
+    pub fn install_selected(&self) {
+        self.setup.update(setup::Model::queue_selected);
+        self.pump();
+    }
+
+    /// Moves an installed harness to another method.
+    pub fn switch_method(&self, id: &str, method: &str) {
+        self.setup.update(|m| m.switch(id, method));
+        self.pump();
+    }
+
+    /// Runs the next queued install; each one starts the next as it ends.
+    fn pump(&self) {
+        let mut next = None;
+        self.setup.update(|m| next = m.next());
+        let Some((id, method)) = next else {
+            return;
+        };
+        let s = *self;
+        s.bg(async move {
+            let harness = id.clone();
+            let result = blocking(move || setup::install(&harness, method.as_deref()))
+                .await
+                .unwrap_or_else(|e| Err(setup::Failure::Failed(e.to_string())));
+            s.setup.update(|m| m.finished(&id, result));
+            s.pump();
+        });
+    }
+
+    /// No svipall here: runs the release installer, then goes on to what it was installed for.
+    pub fn install_cli(&self, goal: setup::Goal) {
+        let mut started = false;
+        self.setup.update(|m| started = m.choose(goal));
+        if !started {
+            return;
+        }
+        let s = *self;
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let shared = log.clone();
+        s.bg(async move {
+            let job = blocking(move || install::install_binaries(shared));
+            let mut seen = 0;
+            let drain = |seen: &mut usize| {
+                let lines: Vec<String> = {
+                    let all = log.lock().unwrap_or_else(|e| e.into_inner());
+                    all[*seen..].to_vec()
+                };
+                *seen += lines.len();
+                if !lines.is_empty() {
+                    s.setup.update(|m| m.log_lines(lines));
+                }
+            };
+            while !job.is_finished() {
+                timer(Duration::from_millis(250)).await;
+                drain(&mut seen);
+            }
+            let result = job.await.unwrap_or_else(|e| Err(e.to_string()));
+            drain(&mut seen);
+            s.setup.update(|m| m.installed(result));
+            match s.setup.get_untracked().phase {
+                setup::Phase::Detecting => s.detect_harnesses(),
+                setup::Phase::Installed(_) => s.refresh_rest(),
+                _ => {}
+            }
+        });
+    }
+
+    pub fn refresh_rest(&self) {
+        let s = *self;
+        s.bg(async move {
+            if let Ok(r) = blocking(install::rest_status).await {
+                s.rest.set(Some(r));
+            }
+        });
+    }
+
+    /// Starts or stops the `svipall serve` Desk runs.
+    pub fn serve(&self, start: bool) {
+        let s = *self;
+        s.bg(async move {
+            let result = blocking(move || {
+                if start {
+                    install::start_serve()
+                } else {
+                    install::stop_serve();
+                    Ok(())
+                }
+            })
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()));
+            s.rest_error.set(result.err());
+            s.refresh_rest();
+        });
     }
 
     /// Turns launching at login on or off, then reads back what the system holds.
@@ -319,6 +478,11 @@ pub fn App() -> impl IntoElement {
         launch_at_login: signal(false),
         login_error: signal(None),
         show_command: signal(false),
+        setup: signal(setup::Model::default()),
+        rest: signal(None),
+        rest_error: signal(None),
+        key_shown: signal(false),
+        root: Owner::current(),
     };
     let s = state;
 
@@ -349,6 +513,34 @@ pub fn App() -> impl IntoElement {
     effect(move || {
         if wake_count() > 0 && untracked(|| s.settings.check_updates.get()) {
             untracked(|| s.check_updates());
+        }
+    });
+
+    // Set up: what is installed where, for the navigation's mark and the tray; shown by itself the
+    // first time the window opens (a login start shows it once the window is opened).
+    s.detect_harnesses();
+    effect(move || {
+        if s.shown.get() && !settings::setup_offered() {
+            settings::mark_setup_offered();
+            untracked(|| s.go(Screen::Setup));
+        }
+    });
+    // With no svipall at all, the install comes first: once per run of Desk, when the window
+    // shows and the detection has said so. "Not now" holds until Desk starts again.
+    let offered_install = Rc::new(Cell::new(false));
+    effect(move || {
+        let missing = s.setup.get().phase == setup::Phase::Missing;
+        if missing && s.shown.get() && !offered_install.get() {
+            offered_install.set(true);
+            untracked(|| s.go(Screen::Setup));
+        }
+    });
+    if s.settings.serve_with_desk.get_untracked() {
+        s.serve(true);
+    }
+    set_interval(Duration::from_secs(5), move || {
+        if s.shown.get_untracked() && s.screen.get_untracked() == Screen::Setup {
+            s.refresh_rest();
         }
     });
 
@@ -387,8 +579,15 @@ pub fn App() -> impl IntoElement {
     effect(move || {
         let login = s.launch_at_login.get();
         let pending = s.pending_update();
+        let needs_setup = s.setup.get().needs_setup();
         let mut items = vec![
             MenuItem::new(t!("tray.open")).on_select(move || s.open_window(Some(Screen::Traffic))),
+            MenuItem::new(if needs_setup {
+                t!("tray.install")
+            } else {
+                t!("tray.setup")
+            })
+            .on_select(move || s.open_window(Some(Screen::Setup))),
         ];
         if let Some(r) = pending {
             items.push(
@@ -445,6 +644,7 @@ fn root(s: State) -> impl IntoElement {
                     .gap(px(16.0))
                     .child(dynamic(move || match s.screen.get() {
                         Screen::Traffic => traffic::screen(s).into_element(),
+                        Screen::Setup => setup_screen::screen(s).into_element(),
                         Screen::Update => update_screen::screen(s).into_element(),
                     })),
             ),
@@ -503,16 +703,40 @@ fn header(s: State) -> impl IntoElement {
                 .child(segment(
                     move || t!("nav.traffic"),
                     move || s.screen.get() == Screen::Traffic,
-                    move || s.screen.set(Screen::Traffic),
+                    move || s.go(Screen::Traffic),
                 ))
+                .child(
+                    // While nothing of svipall is installed, the way to install it stands out.
+                    segment(
+                        move || {
+                            if s.setup.get().needs_setup() {
+                                t!("nav.install")
+                            } else {
+                                t!("nav.setup")
+                            }
+                        },
+                        move || s.screen.get() == Screen::Setup,
+                        move || s.go(Screen::Setup),
+                    )
+                    .gap(px(8.0))
+                    .border_1()
+                    .border_color(move || {
+                        if s.setup.get().needs_setup() && s.screen.get() != Screen::Setup {
+                            RED
+                        } else {
+                            AdaptiveColor::TRANSPARENT
+                        }
+                    })
+                    .child(when(
+                        move || s.setup.get().needs_setup(),
+                        || view().w(px(7.0)).h(px(7.0)).rounded_full().bg(RED),
+                    )),
+                )
                 .child(
                     segment(
                         move || t!("nav.update"),
                         move || s.screen.get() == Screen::Update,
-                        move || {
-                            s.screen.set(Screen::Update);
-                            s.refresh_processes();
-                        },
+                        move || s.go(Screen::Update),
                     )
                     .gap(px(8.0))
                     .child(dynamic(move || {
@@ -649,6 +873,9 @@ mod tests {
             include_str!("update_screen.rs"),
             include_str!("store.rs"),
             include_str!("settings.rs"),
+            include_str!("setup.rs"),
+            include_str!("setup_screen.rs"),
+            include_str!("install.rs"),
         ];
         let mut missing = Vec::new();
         for src in sources {
@@ -691,12 +918,18 @@ mod tests {
                         "who.",
                         "model.",
                         "delivered.",
+                        "setup.",
                     ]
                     .iter()
                     .any(|p| key.starts_with(p));
                 if looks_like_key && !en.contains(key) {
                     missing.push(key.to_string());
                 }
+            }
+        }
+        for key in crate::setup::KIND_KEYS {
+            if !en.contains(key) {
+                missing.push(key.to_string());
             }
         }
         for tier in crate::store::TIERS {

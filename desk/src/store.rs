@@ -18,16 +18,20 @@ pub const STATS_CAP: u32 = 5_000;
 /// Facet lists are cut at this many values by the crate (`LIMIT 50`).
 pub const FACET_CAP: usize = 50;
 
-/// `$SVIPALL_HOME/journal.db`, else `~/.svipall/journal.db`, as the server resolves it.
-pub fn journal_path() -> PathBuf {
-    let home = match std::env::var_os("SVIPALL_HOME") {
+/// `$SVIPALL_HOME`, else `~/.svipall`, as the server resolves it.
+pub fn svipall_home() -> PathBuf {
+    match std::env::var_os("SVIPALL_HOME") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
         _ => std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."))
             .join(".svipall"),
-    };
-    home.join(svipall_journal::FILE_NAME)
+    }
+}
+
+/// `$SVIPALL_HOME/journal.db`, else `~/.svipall/journal.db`.
+pub fn journal_path() -> PathBuf {
+    svipall_home().join(svipall_journal::FILE_NAME)
 }
 
 static OPEN: Mutex<Option<Arc<Journal>>> = Mutex::new(None);

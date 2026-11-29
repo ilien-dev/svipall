@@ -2,10 +2,12 @@
 // with the crate, and `open(".")` starts the root (`nsh.json` "root").
 import { expect, open, test } from "nsh/test";
 
-test("opens on the traffic screen and switches to the update screen", async () => {
+test("switches between traffic, set up and update", async () => {
   const app = await open(".", { locale: "en-US" });
-  expect(app.texts()).toContain("Traffic");
-  expect(app.texts()).toContain("Calls");
+  await app.press("Traffic");
+  expect(app.texts()).toContain("CALLS");
+  await app.press("Set up");
+  expect(app.texts()).toContain("SET UP");
   await app.press("Update");
-  expect(app.texts()).toContain("How we tell you");
+  expect(app.texts()).toContain("Check now");
 });
