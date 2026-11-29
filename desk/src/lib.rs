@@ -637,7 +637,8 @@ fn root(s: State) -> impl IntoElement {
         .child(header(s))
         .child(
             scroll().flex_1().child(
-                view()
+                column()
+                    .test_id("content")
                     .px(px(28.0))
                     .pt(px(4.0))
                     .pb(px(40.0))
@@ -659,8 +660,18 @@ fn root(s: State) -> impl IntoElement {
         ))
 }
 
+/// The widest the header and the screens grow: past it, an ultra-wide window adds margin, not
+/// longer lines and emptier rows.
+const MAX_WIDTH: f32 = 1440.0;
+
+/// A full-width view held to [`MAX_WIDTH`] and centered in the window.
+fn column() -> View {
+    view().w_full().max_w(px(MAX_WIDTH)).self_center()
+}
+
 fn header(s: State) -> impl IntoElement {
-    view()
+    column()
+        .test_id("header")
         .flex_row()
         .flex_wrap()
         .items_center()
