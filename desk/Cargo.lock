@@ -3049,7 +3049,7 @@ dependencies = [
 
 [[package]]
 name = "svipall-journal"
-version = "2.10.0"
+version = "2.7.0"
 dependencies = [
  "flate2",
  "rusqlite",
