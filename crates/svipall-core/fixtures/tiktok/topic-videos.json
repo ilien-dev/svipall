@@ -1,0 +1,123 @@
+{
+ "hasMore": true,
+ "videoList": [
+  {
+   "id": "7300000000000000001",
+   "desc": "Ten cloves, one pan, zero regrets #garlic #recipe #cooking",
+   "createTime": 1795086400,
+   "author": {
+    "uniqueId": "garlic_kitchen",
+    "nickname": "Garlic Kitchen",
+    "verified": false
+   },
+   "authorStats": {
+    "followerCount": 240000,
+    "videoCount": 41
+   },
+   "stats": {
+    "playCount": 23500000,
+    "diggCount": 1958333,
+    "commentCount": 26111,
+    "shareCount": 78333,
+    "collectCount": "470000"
+   },
+   "music": {
+    "title": "original sound",
+    "authorName": "garlic_kitchen",
+    "original": true
+   },
+   "challenges": [
+    {
+     "title": "garlic"
+    },
+    {
+     "title": "recipe"
+    },
+    {
+     "title": "cooking"
+    }
+   ],
+   "textLanguage": "en",
+   "locationCreated": "US",
+   "video": {
+    "duration": 21,
+    "playAddr": "https://v16-webapp-prime.tiktok.com/video/tos/fixture/1/?mime_type=video_mp4",
+    "subtitleInfos": [
+     {
+      "LanguageCodeName": "eng-US",
+      "Format": "webvtt",
+      "Source": "ASR",
+      "Url": "https://v16-webapp.tiktok.com/subtitle/fixture/1/eng.vtt"
+     },
+     {
+      "LanguageCodeName": "spa-ES",
+      "Format": "webvtt",
+      "Source": "MT",
+      "Url": "https://v16-webapp.tiktok.com/subtitle/fixture/1/spa.vtt"
+     }
+    ]
+   },
+   "duetEnabled": true,
+   "stitchEnabled": true,
+   "digged": false
+  },
+  {
+   "id": "7300000000000000002",
+   "desc": "Fried rice in the time it takes to order it #cooking #wok",
+   "createTime": 1795172800,
+   "author": {
+    "uniqueId": "weeknight_wok",
+    "nickname": "Weeknight Wok",
+    "verified": true
+   },
+   "authorStats": {
+    "followerCount": 360000,
+    "videoCount": 42
+   },
+   "stats": {
+    "playCount": 4100000,
+    "diggCount": 341666,
+    "commentCount": 4555,
+    "shareCount": 13666,
+    "collectCount": "82000"
+   },
+   "music": {
+    "title": "Kitchen Groove",
+    "authorName": "The Pans",
+    "original": false
+   },
+   "challenges": [
+    {
+     "title": "cooking"
+    },
+    {
+     "title": "wok"
+    }
+   ],
+   "textLanguage": "en",
+   "locationCreated": "US",
+   "video": {
+    "duration": 22,
+    "playAddr": "https://v16-webapp-prime.tiktok.com/video/tos/fixture/2/?mime_type=video_mp4",
+    "subtitleInfos": []
+   },
+   "duetEnabled": true,
+   "stitchEnabled": true,
+   "digged": false
+  }
+ ],
+ "seoBizItemInfoList": [
+  {
+   "itemId": "7300000000000000001",
+   "customTdk": {
+    "title": "x"
+   }
+  }
+ ],
+ "extra": {
+  "fatal_item_ids": [],
+  "logid": "FIXTURE",
+  "now": 1795906072000
+ },
+ "statusCode": 0
+}

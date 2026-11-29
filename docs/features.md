@@ -62,6 +62,18 @@ Lifted out of the README so that file stays readable. Everything here is the sam
   A feed counts only when it names the page as its own, and an embed only when it holds the post
   and not a frame. A single post read this way comes without its replies and says so;
   `scroll=auto` reads the rendered page. `attempts` names the alternate that was read.
+- **TikTok from what its app is answered**: a video, a hashtag (`/tag/NAME`), a search or a topic
+  (`/search?q=`, `/discover/WORDS`), `/explore`, a profile and the trending-hashtag ranking are
+  read by a headful tier, which opens the page as a visitor does and reads the JSON the site
+  sends its own app. Nothing is signed or asked for that the page did not ask for itself. A
+  video comes with its caption, counts, sound, hashtags, author and first 20 comments; a list
+  with one line per video, its address and its counts; `scroll=N` reads more of either.
+  `web_video` reads a video's captions, or transcribes its speech with the session the page was
+  served in. TikTok shows some hashtags and topics, every profile's video list and its search
+  only to signed-in visitors: a hashtag sent empty is looked for as a topic and a search as a
+  hashtag, and when neither is sent the reading says so. The trending ranking shows a
+  signed-out visitor three hashtags. Each read is one headful visit, which the per-address
+  budget (`reputation_budget`) charges as 8 of its 250.
 - **Reddit from its public pages**: a community's feed, a thread, a search and a community's rules
   are read from the page `www.reddit.com` serves a signed-out visitor, at the `http` tier. Posts
   and comments come back with author, score, time and reply depth, and a feed or a search ends

@@ -58,6 +58,7 @@ pub mod sitemap;
 pub mod store;
 pub mod template;
 pub mod throttle;
+pub mod tiktok;
 /// Comparing a secret against what a caller sent, without leaking it a byte at a time.
 pub mod token;
 pub mod traffic;

@@ -2468,11 +2468,26 @@ impl BrowserPool {
             }
             "hover" => {
                 let sel = selector.ok_or_else(|| anyhow!("hover needs selector"))?;
-                page.find_element(sel.as_str())
-                    .await
-                    .context("element not found")?
-                    .hover()
-                    .await?;
+                // The pointer travels there and stays, so a wheel that follows turns over
+                // what was hovered: a panel that scrolls on its own, a list inside a page.
+                // A jump made behind the pointer's back left the wheel where the last click
+                // was, and the panel under the hover never moved.
+                match crate::behavior::box_of(page, &sel).await {
+                    Some((x, y, w, h)) => {
+                        let seed = self.identity.noise_seed;
+                        let (tx, ty) = crate::behavior::aim(x, y, w, h, seed);
+                        crate::behavior::Cursor::at_page(page)
+                            .move_to(page, tx, ty, seed)
+                            .await?;
+                    }
+                    None => {
+                        page.find_element(sel.as_str())
+                            .await
+                            .context("element not found")?
+                            .hover()
+                            .await?;
+                    }
+                }
                 Ok(Value::Null)
             }
             "type" | "fill" => {

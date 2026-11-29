@@ -22,6 +22,18 @@ pub fn parse(body: &str, rolling: bool) -> Option<Vec<Cue>> {
     Some(if rolling { fold_rolling(cues) } else { cues })
 }
 
+/// Is this body a WebVTT file, whatever type it was sent as?
+///
+/// One host sends its caption files as `video/mp4`. Read by the declared type they were sound
+/// to transcribe, and the captions a page offered came back as "not a caption file".
+pub fn is_webvtt(body: &[u8]) -> bool {
+    let body = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
+    body.starts_with(b"WEBVTT")
+        && body
+            .get(6)
+            .is_none_or(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+}
+
 /// `hh:mm:ss.mmm`, `mm:ss.mmm`, or SRT's `hh:mm:ss,mmm`.
 pub fn timestamp(s: &str) -> Option<f64> {
     let s = s.trim().replace(',', ".");
@@ -146,6 +158,19 @@ fn fold_rolling(cues: Vec<Cue>) -> Vec<Cue> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_caption_file_is_one_by_its_first_line() {
+        assert!(super::is_webvtt(
+            b"WEBVTT\n\n00:00.000 --> 00:01.000\nHello"
+        ));
+        assert!(super::is_webvtt(b"\xef\xbb\xbfWEBVTT - captions\r\n"));
+        assert!(super::is_webvtt(b"WEBVTT"));
+        // An MP4 starts with its box size and `ftyp`; a word that merely begins the same is not it.
+        assert!(!super::is_webvtt(b"\x00\x00\x00\x18ftypmp42"));
+        assert!(!super::is_webvtt(b"WEBVTTX"));
+        assert!(!super::is_webvtt(b""));
+    }
+
     use super::*;
 
     #[test]

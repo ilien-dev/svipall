@@ -112,6 +112,10 @@ pub fn is_binary(content_type: &str, body: &[u8]) -> bool {
     if texty(content_type) {
         return false;
     }
+    // A caption file is text whatever it is sent as: one host sends WebVTT as `video/mp4`.
+    if svipall_core::video::cues::is_webvtt(body) {
+        return false;
+    }
     if binary_type(content_type) {
         return true;
     }
@@ -483,6 +487,14 @@ mod tests {
         assert!(is_binary("application/octet-stream", b"PK\x03\x04\x00\x00"));
         assert!(is_binary("", b"\x89PNG\r\n\x1a\n"));
         assert!(!is_binary("application/octet-stream", b"just some words"));
+        assert!(!is_binary(
+            "video/mp4",
+            b"WEBVTT
+
+00:00.000 --> 00:01.000
+Hello"
+        ));
+        assert!(is_binary("video/mp4", b"\x00\x00\x00\x18ftypmp42"));
         // A multi-byte character cut by the sniff window is not binary.
         let mut s = "a".repeat(8191).into_bytes();
         s.extend("é".as_bytes());

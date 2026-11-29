@@ -2481,7 +2481,9 @@ impl SvipallServer {
         let media_kind = (200..300)
             .contains(&r.status)
             .then(|| media_kind(&r.content_type))
-            .flatten();
+            .flatten()
+            // A caption file is text whatever it is sent as.
+            .filter(|_| !svipall_core::video::cues::is_webvtt(&r.body));
         let mut media = None;
         let mut document = None;
         let mut file: Option<Value> = None;
@@ -2802,7 +2804,9 @@ impl SvipallServer {
             // network (even for cache=bypass). A full Page.navigate would destroy that runtime.
             // Only accept a complete HTML response; shells, redirects and challenges fall back
             // to normal navigation so extraction never mistakes the old document for fresh data.
-            if reused && scroll == 0 {
+            // An application read from what it is answered (`core::tiktok`).
+            let app = svipall_core::tiktok::page(url);
+            if reused && scroll == 0 && app.is_none() {
                 if let Some(live) = self.pool.fetch_in_document(&page, url).await {
                     let parts = extraction::parse_page(&live.html, &ParseWants::text());
                     let cookies = self.pool.cookie_names(&page).await;
@@ -2820,7 +2824,26 @@ impl SvipallServer {
             // After the front door, whose headers are not this page's; before navigating, because
             // the document's response is the first thing back and a later listener has missed it.
             let mut watch = crate::wire::DocumentWatch::start(&page).await.ok();
-            let mut status = self.pool.navigate(&page, url).await?;
+            // Its answers are listened for from before the first of them, and it is opened
+            // where a visitor would be shown what was asked for.
+            let answers = match &app {
+                Some(a) => crate::capture::Answers::start(&page, svipall_core::tiktok::collects(a))
+                    .await
+                    .ok(),
+                None => None,
+            };
+            let opened = app.as_ref().and_then(svipall_core::tiktok::address);
+            let target = opened.as_deref().unwrap_or(url);
+            let mut status = match self.pool.navigate(&page, target).await {
+                Ok(status) => status,
+                // A visitor it has not seen before is answered an error, and a cookie with it:
+                // measured on a new profile, the same address opened a moment later loads.
+                Err(_) if app.is_some() => {
+                    tokio::time::sleep(Duration::from_millis(1_500)).await;
+                    self.pool.navigate(&page, target).await?
+                }
+                Err(e) => return Err(e),
+            };
             if let Some(w) = watch.as_mut() {
                 w.drain();
                 // The page's own status when the watch saw it answer. The one the navigation
@@ -2838,6 +2861,78 @@ impl SvipallServer {
                     tracing::debug!(count = hidden, "removed consent overlays");
                 }
             }
+            // A panel the page opens on a press is scrolled where the pointer then rests, not
+            // by the document's own scroll, which on a video moves on to the next one.
+            let mut scroll = scroll;
+            let mut kept: Vec<(String, String)> = Vec::new();
+            if let (Some(a), Some(heard)) = (&app, &answers) {
+                // The list arrives after the load event, and its last entries a moment after
+                // its first.
+                if let Some(list) = svipall_core::tiktok::awaits(a) {
+                    if heard.heard(list, Duration::from_secs(12)).await {
+                        tokio::time::sleep(Duration::from_millis(800)).await;
+                    }
+                    // A list sent empty is looked for where the same subject may be listed
+                    // (`tiktok::elsewhere`): one more page in the same visit. What was heard
+                    // here is kept first, because the browser lets go of it on leaving.
+                    kept = heard.bodies(&page).await;
+                    let so_far: Vec<svipall_core::tiktok::Answer<'_>> = kept
+                        .iter()
+                        .map(|(url, body)| svipall_core::tiktok::Answer { url, body })
+                        .collect();
+                    if !svipall_core::tiktok::has_its_list(a, &so_far) {
+                        if let Some((there, list)) = svipall_core::tiktok::elsewhere(a) {
+                            if self.pool.navigate(&page, &there).await.is_ok()
+                                && heard.heard(list, Duration::from_secs(10)).await
+                            {
+                                tokio::time::sleep(Duration::from_millis(800)).await;
+                            }
+                        }
+                    }
+                }
+                // A video's comments arrive once their panel is opened, the way a visitor
+                // opens it: the control is waited for, pressed, and the answer waited for.
+                if let Some(selector) = svipall_core::tiktok::opens(a) {
+                    let had = heard.count();
+                    let steps = [
+                        json!({"do": "wait", "selector": selector, "ms": 10_000}),
+                        json!({"do": "click", "selector": selector}),
+                    ];
+                    let done = self.pool.run_actions(&page, &steps).await;
+                    let pressed = done.iter().all(|r| r["ok"].as_bool() == Some(true));
+                    if pressed && heard.more_than(had, Duration::from_secs(8)).await {
+                        if let Some(rest) = svipall_core::tiktok::scrolls(a) {
+                            // The pointer is rested on the panel once: its first entry leaves
+                            // the view with the first turn of the wheel.
+                            if scroll > 0 {
+                                tokio::time::sleep(Duration::from_millis(600)).await;
+                                let hover = json!({"do": "hover", "selector": rest});
+                                let _ = self.pool.run_actions(&page, &[hover]).await;
+                            }
+                            for _ in 0..scroll.min(25) {
+                                let had = heard.count();
+                                // A round is a turn of the wheel that brought an answer; one
+                                // that brought none is given a second turn before giving up.
+                                let mut arrived = false;
+                                for _ in 0..2 {
+                                    if self.pool.human_scroll(&page, 4200.0).await.is_err() {
+                                        break;
+                                    }
+                                    if heard.more_than(had, Duration::from_secs(4)).await {
+                                        arrived = true;
+                                        break;
+                                    }
+                                }
+                                if !arrived {
+                                    break;
+                                }
+                            }
+                        }
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                    }
+                    scroll = 0;
+                }
+            }
             // Filled only by the warm tier: what the wait did, and why it stopped.
             let mut warm: Option<Value> = None;
             let mut scroll_rounds = None;
@@ -2849,6 +2944,44 @@ impl SvipallServer {
                 }
             }
             let (mut html, mut final_url) = self.pool.content(&page).await?;
+            // The page as its application was answered, when that holds it. A wall, a removed
+            // video or an answer that never came leaves the markup as it is, to be judged as
+            // any page is.
+            if let Some(a) = &app {
+                let mut bodies = kept;
+                if let Some(heard) = &answers {
+                    for (url, body) in heard.bodies(&page).await {
+                        if !bodies.iter().any(|(had, _)| *had == url) {
+                            bodies.push((url, body));
+                        }
+                    }
+                }
+                let given: Vec<svipall_core::tiktok::Answer<'_>> = bodies
+                    .iter()
+                    .map(|(url, body)| svipall_core::tiktok::Answer { url, body })
+                    .collect();
+                if let Some(document) = svipall_core::tiktok::document(a, &html, &given) {
+                    // The file the page plays answers only the visitor the page was served
+                    // to: its session is kept for whoever listens to it (`media_session`).
+                    if let Some(m) = svipall_core::tiktok::media(&html) {
+                        let host = url::Url::parse(&m.play)
+                            .ok()
+                            .and_then(|u| u.host_str().map(str::to_string))
+                            .unwrap_or_default();
+                        if let Ok(jar) = page.get_cookies().await {
+                            let cookie = crate::media_session::cookie_header(
+                                jar.iter()
+                                    .map(|c| (c.name.as_str(), c.value.as_str(), c.domain.as_str())),
+                                &host,
+                            );
+                            crate::media_session::keep(&m.play, cookie, url);
+                        }
+                    }
+                    html = document;
+                    final_url = url.to_string();
+                    status = 200;
+                }
+            }
             // What the vendor said on a channel the body does not carry. Read beside the document
             // so the two always describe the same moment.
             let mut headers: Vec<(String, String)> = watch
@@ -3620,6 +3753,16 @@ impl SvipallServer {
         {
             tiers.retain(|t| t != "http");
             tiers.insert(0, "http".to_string());
+        }
+        // A TikTok page is its application. The first tier is answered a script that says
+        // "please wait" and the headless ones a skeleton, so each read began with three visits
+        // that could not have worked; the headful tier is where it is read (`core::tiktok`).
+        if mode == "auto"
+            && !local
+            && svipall_core::tiktok::page(&url).is_some()
+            && tiers.iter().any(|t| matches!(t.as_str(), "real" | "warm"))
+        {
+            tiers.retain(|t| !matches!(t.as_str(), "http" | "browser" | "stealth"));
         }
         // A walk that failed all the way up minutes ago fails again: answered from that memory,
         // for the whole origin, without a request, unless the caller asks for a fresh walk or a
@@ -7771,7 +7914,12 @@ impl SvipallServer {
             return None;
         }
         let fetcher = self.fetcher_for(self.exit_for(&domain_from_url(&file.url)).as_deref());
-        let bytes: Vec<u8> = match fetcher.send(HttpRequest::get(file.url.clone())).await {
+        // A file found on a page read a moment ago is asked for as that page's visitor.
+        let mut request = HttpRequest::get(file.url.clone());
+        request
+            .headers
+            .extend(crate::media_session::headers_for(&file.url));
+        let bytes: Vec<u8> = match fetcher.send(request).await {
             Ok(r) if (200..300).contains(&r.status) && r.body.len() <= MAX_BYTES => r.body,
             Ok(r) if r.body.len() > MAX_BYTES => {
                 notes.push("the media file is over 300 MB; not downloaded to transcribe".into());

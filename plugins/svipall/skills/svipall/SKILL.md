@@ -178,6 +178,27 @@ when there are more; `/r/NAME/#rules` as the community's rules in full. `.json`,
 `old.reddit.com` and `about/rules` are closed to signed-out visitors: they are read as that
 public page, and `rewritten_from` says so. `profile` asks as a signed-in account, address as written.
 
+## TikTok
+
+`fetch` reads TikTok with a headful browser tier, from what the site answers its own app, in
+about 5 seconds a page and without an account:
+
+- `/@USER/video/ID`: caption, plays, likes, comments, shares, saves, date, length, sound, hashtags
+  and author, then the first 20 comments. `scroll=N` reads N more rounds of comments.
+- `/tag/NAME`: the hashtag's views and video count, and about 30 videos, one line each with its
+  address and counts. `scroll=N` or `scroll=auto` reads more.
+- `/search?q=WORDS` or `/discover/WORDS`: the videos TikTok files under those words. Its search
+  answers a signed-out visitor with nothing, so it is read from the topic page, then from the
+  hashtag the words make, and the reading says which.
+- `/explore`: the videos trending where this machine is.
+- `/@USER`: bio, followers, likes and video count. The video list is not sent to a signed-out visitor.
+- `https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en?region=US&period=7`:
+  the top three trending hashtags, with posts, daily popularity and top creators.
+
+Some hashtags and topics are shown only after log-in. The reading then says so: find their
+videos with `search "site:tiktok.com WORDS"`, or pass `profile`. `video URL` reads a TikTok video's
+captions as a timeline and transcribes its speech when it has none.
+
 ## Crawling
 
 ```bash
