@@ -8,7 +8,7 @@ PackageName: Svipall
 PackageUrl: https://github.com/ilien-dev/svipall
 License: AGPL-3.0-only
 LicenseUrl: https://github.com/ilien-dev/svipall/blob/main/LICENSE
-ShortDescription: Local-first web scraping and captcha MCP server for AI agents
+ShortDescription: Local-first web search and web scraping MCP server for AI agents
 Description: |-
   Svipall turns any web page into LLM-ready Markdown, crawls whole sites, searches without an
   API key, and answers the captchas it can - all on this machine. No cloud, no API keys, no
@@ -23,6 +23,10 @@ Tags:
   - mcp
   - ai
   - agent
+  - web-search
+  - tiktok
+  - youtube
+  - reddit
 ReleaseNotesUrl: https://github.com/ilien-dev/svipall/releases/tag/v@VERSION@
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
