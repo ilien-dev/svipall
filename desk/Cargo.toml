@@ -1,0 +1,38 @@
+# Svipall Desk: a desktop reader of the call journal, built with Native Shell.
+#
+# Its own workspace (the empty `[workspace]` table), so the main svipall workspace, its Cargo.lock
+# and CI never pull in NSH. It links `svipall-journal` and nothing else of the server.
+[package]
+name = "svipall-desk"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[workspace]
+
+[lib]
+name = "svipall_desk"
+
+[[bin]]
+name = "svipall-desk"
+path = "src/main.rs"
+
+[dependencies]
+# Pinned to the installed `nsh` CLI (0.7.1); crates.io would otherwise resolve 0.7.2.
+nsh-core = "=0.7.1"
+svipall-journal = { path = "../crates/svipall-journal" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+env_logger = "0.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-platform-linux = { version = "=0.7.1", default-features = false, features = ["svg", "net"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { version = "=0.7.1", default-features = false, features = ["svg"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+nsh-platform-windows = { version = "=0.7.1", default-features = false, features = ["svg", "net"] }
