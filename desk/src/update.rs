@@ -35,7 +35,7 @@ pub struct Process {
 }
 
 /// No console window flashes when a GUI app starts a console program (`CREATE_NO_WINDOW`).
-fn quiet(cmd: &mut Command) -> &mut Command {
+pub(crate) fn quiet(cmd: &mut Command) -> &mut Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -44,22 +44,32 @@ fn quiet(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
-/// The svipall CLI: next to this executable first (an install puts them together), else on PATH.
+/// The CLI's file name on this platform.
+pub const CLI_NAME: &str = if cfg!(windows) {
+    "svipall.exe"
+} else {
+    "svipall"
+};
+
+/// The svipall CLI: next to this executable first (an install puts them together), else on PATH,
+/// else where the release installer puts it (this process's PATH predates an install it ran).
 pub fn find_cli() -> Option<PathBuf> {
-    let name = if cfg!(windows) {
-        "svipall.exe"
-    } else {
-        "svipall"
-    };
     let beside = std::env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().map(|d| d.join(name)));
+        .and_then(|exe| exe.parent().map(|d| d.join(CLI_NAME)));
     if let Some(path) = beside.filter(|p| p.is_file()) {
         return Some(path);
     }
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|dir| dir.join(name))
-        .find(|p| p.is_file())
+    let on_path = std::env::var_os("PATH").and_then(|path| {
+        std::env::split_paths(&path)
+            .map(|dir| dir.join(CLI_NAME))
+            .find(|p| p.is_file())
+    });
+    on_path.or_else(|| {
+        crate::install::prefix()
+            .map(|d| d.join(CLI_NAME))
+            .filter(|p| p.is_file())
+    })
 }
 
 /// Runs the check. An error says what went wrong in words a person can act on.

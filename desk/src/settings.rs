@@ -67,6 +67,8 @@ pub struct Settings {
     pub dismissed: Signal<String>,
     /// The version a system notification was already shown for: once per version.
     pub notified: Signal<String>,
+    /// Start `svipall serve` when Desk starts, unless something already listens on its port.
+    pub serve_with_desk: Signal<bool>,
 }
 
 /// Set once launching at login was turned on for the first run, so the app never turns it on
@@ -95,6 +97,7 @@ impl Settings {
             notify_closed: signal(flag("notify_closed", true)),
             dismissed: signal(Storage::get_item("dismissed_version").unwrap_or_default()),
             notified: signal(Storage::get_item("notified_version").unwrap_or_default()),
+            serve_with_desk: signal(flag("serve_with_desk", false)),
         };
         effect(move || {
             let theme = s.theme.get();
@@ -105,6 +108,7 @@ impl Settings {
         effect(move || save("notify_closed", bit(s.notify_closed.get())));
         effect(move || save("dismissed_version", s.dismissed.get()));
         effect(move || save("notified_version", s.notified.get()));
+        effect(move || save("serve_with_desk", bit(s.serve_with_desk.get())));
         s
     }
 }
@@ -119,4 +123,16 @@ pub fn mark_login_default_applied() {
 
 pub fn login_default_applied() -> bool {
     Storage::get_item(LOGIN_DEFAULT_APPLIED).is_some()
+}
+
+/// Set once the Set up screen was shown by itself on the first run: afterwards it waits in the
+/// navigation.
+pub const SETUP_OFFERED: &str = "setup_offered";
+
+pub fn setup_offered() -> bool {
+    Storage::get_item(SETUP_OFFERED).is_some()
+}
+
+pub fn mark_setup_offered() {
+    save(SETUP_OFFERED, "1".into());
 }
