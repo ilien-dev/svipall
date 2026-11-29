@@ -39,6 +39,9 @@ pub struct UpdateReport {
     pub install_command: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Every harness that has svipall and what an update touches there. See `installations`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub installations: Vec<Installation>,
 }
 
 #[derive(Deserialize)]
@@ -106,6 +109,7 @@ pub fn report_from_release(
             "The user-owned svipall and svipall-mcp binaries are shared by every configured harness on this machine."
                 .into(),
         ),
+        installations: Vec::new(),
     })
 }
 
@@ -179,11 +183,16 @@ async fn get(http: &Arc<dyn HttpFetcher>, url: &str) -> Result<Vec<u8>> {
 pub async fn check() -> Result<UpdateReport> {
     let executable = std::env::current_exe().context("locating the running svipall executable")?;
     let body = get(&http().await?, &latest_url()).await?;
-    report_from_release(
+    let mut report = report_from_release(
         env!("CARGO_PKG_VERSION"),
         &String::from_utf8_lossy(&body),
         &executable,
-    )
+    )?;
+    report.installations = installations(
+        &dirs::home_dir().unwrap_or_default(),
+        &std::env::current_dir().unwrap_or_default(),
+    );
+    Ok(report)
 }
 
 /// Run the explicit update surface.  `install=false` is a read-only check.  The installer channel
@@ -522,6 +531,89 @@ pub fn skill_copies(home: &Path, project: &Path) -> Vec<(PathBuf, &'static str)>
     files.retain(|(path, _)| path.is_file());
     files.dedup();
     files
+}
+
+/// How svipall reaches one harness on this machine, and what an update of it touches.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct Installation {
+    pub harness: &'static str,
+    /// `plugin`, `mcp + skill`, `mcp`, or `cli + skill` (a skill that runs the CLI).
+    pub kind: &'static str,
+    /// What an update replaces for this harness: `plugin`, `skill`, and always `bin`.
+    pub updates: Vec<&'static str>,
+    /// The files it was found by.
+    pub paths: Vec<PathBuf>,
+}
+
+/// Every harness that has svipall, found by its plugin record, its MCP configuration or a skill
+/// copied by hand. Only what is there is listed: a harness without svipall is not an installation.
+pub fn installations(home: &Path, project: &Path) -> Vec<Installation> {
+    let mentions =
+        |p: &Path, needle: &str| std::fs::read_to_string(p).is_ok_and(|t| t.contains(needle));
+    let harnesses: [(&str, &[&str], Vec<PathBuf>); 4] = [
+        (
+            "Claude Code",
+            &[".claude/skills"],
+            vec![home.join(".claude.json"), project.join(".mcp.json")],
+        ),
+        (
+            "Codex",
+            &[".agents/skills"],
+            vec![home.join(".codex/config.toml")],
+        ),
+        (
+            "Cursor",
+            &[".cursor/skills"],
+            vec![
+                home.join(".cursor/mcp.json"),
+                project.join(".cursor/mcp.json"),
+            ],
+        ),
+        (
+            "OpenCode",
+            &[".opencode/skills", ".config/opencode/skills"],
+            vec![
+                home.join(".config/opencode/opencode.json"),
+                home.join(".config/opencode/opencode.jsonc"),
+                project.join("opencode.json"),
+            ],
+        ),
+    ];
+    let plugin = home.join(".claude/plugins/installed_plugins.json");
+    let mut out = Vec::new();
+    for (harness, skill_dirs, configs) in harnesses {
+        let mut paths = Vec::new();
+        let has_plugin = harness == "Claude Code" && mentions(&plugin, "\"svipall@");
+        if has_plugin {
+            paths.push(plugin.clone());
+        }
+        let mcp: Vec<PathBuf> = configs
+            .into_iter()
+            .filter(|c| mentions(c, "svipall-mcp"))
+            .collect();
+        let skills: Vec<PathBuf> = skill_dirs
+            .iter()
+            .flat_map(|d| [home.join(d), project.join(d)])
+            .map(|d| d.join("svipall/SKILL.md"))
+            .filter(|f| f.is_file())
+            .collect();
+        let (kind, updates) = match (has_plugin, !mcp.is_empty(), !skills.is_empty()) {
+            (true, _, _) => ("plugin", vec!["plugin", "bin"]),
+            (false, true, true) => ("mcp + skill", vec!["skill", "bin"]),
+            (false, true, false) => ("mcp", vec!["bin"]),
+            (false, false, true) => ("cli + skill", vec!["skill", "bin"]),
+            (false, false, false) => continue,
+        };
+        paths.extend(mcp);
+        paths.extend(skills);
+        out.push(Installation {
+            harness,
+            kind,
+            updates,
+            paths,
+        });
+    }
+    out
 }
 
 async fn refresh_skill_copies(version: &str) -> Vec<String> {

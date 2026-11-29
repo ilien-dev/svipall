@@ -25,8 +25,10 @@ Asking for the update is the consent, so the agent does not ask again.
    - Windows: the user closes every harness running `svipall-mcp`, runs `install_command` in
      PowerShell, then `svipall update` once more.
    - `channel` is `unknown`: stop and say where the executable is. Never install a second copy.
-3. If there is no `svipall` at all, follow [install.md](install.md) instead.
-4. The Claude Code plugin updates its own files through the marketplace; `/svipall:update` does
+3. `installations` lists each harness that has Svipall, how it got there (`plugin`,
+   `mcp + skill`, `mcp`, or `cli + skill`) and what the update touches in it (`updates`).
+4. If there is no `svipall` at all, follow [install.md](install.md) instead.
+5. The Claude Code plugin updates its own files through the marketplace; `/svipall:update` does
    the rest.
 
 End with the `note` the command printed, word for word: the user has to close every session that

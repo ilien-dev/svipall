@@ -258,3 +258,44 @@ fn outside_the_plugin_the_agent_is_told_to_put_the_notice_at_the_end() {
     let n = update::for_the_agent("Svipall 1.2.0 is available.");
     assert!(n.to_lowercase().contains("end of your"), "{n}");
 }
+
+#[test]
+fn each_harness_says_how_svipall_reached_it_and_what_an_update_touches() {
+    let root = std::env::temp_dir().join(format!("svipall-installs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (home, project) = (root.join("home"), root.join("project"));
+    let write = |p: std::path::PathBuf, body: &str| {
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    };
+    // Claude Code: the plugin.
+    write(
+        home.join(".claude/plugins/installed_plugins.json"),
+        r#"{"version":2,"plugins":{"svipall@svipall":[{"scope":"user","version":"2.4.1"}]}}"#,
+    );
+    // Codex: a skill copied by hand, no MCP entry.
+    write(home.join(".agents/skills/svipall/SKILL.md"), "old");
+    // Cursor: registered as an MCP server, with its skill.
+    write(
+        home.join(".cursor/mcp.json"),
+        r#"{"mcpServers":{"svipall":{"command":"svipall-mcp"}}}"#,
+    );
+    write(home.join(".cursor/skills/svipall/SKILL.md"), "old");
+    // OpenCode: nothing of svipall's.
+    write(home.join(".config/opencode/opencode.json"), r#"{"mcp":{}}"#);
+
+    let found = update::installations(&home, &project);
+    let by = |h: &str| {
+        found
+            .iter()
+            .find(|i| i.harness == h)
+            .unwrap_or_else(|| panic!("{h}: {found:?}"))
+    };
+    assert_eq!(by("Claude Code").kind, "plugin");
+    assert_eq!(by("Claude Code").updates, vec!["plugin", "bin"]);
+    assert_eq!(by("Codex").kind, "cli + skill");
+    assert_eq!(by("Codex").updates, vec!["skill", "bin"]);
+    assert_eq!(by("Cursor").kind, "mcp + skill");
+    assert_eq!(by("Cursor").updates, vec!["skill", "bin"]);
+    assert!(found.iter().all(|i| i.harness != "OpenCode"), "{found:?}");
+}
