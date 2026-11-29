@@ -537,6 +537,214 @@ jobs:
             packages/packaging/dist/*.deb packages/packaging/dist/*.rpm | sort -u)
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber $files
 
+  # Svipall Desk (`desk/`, its own Cargo workspace on Native Shell), built for the three desktops
+  # and attached to the same draft. This job may fail and the release still goes out.
+  # `release.yml` (managed by Nabu, so not edited here) publishes once this whole workflow
+  # succeeds, and a desk build broken by a runner image, NSH or GTK must not hold back a svipall
+  # that built. So the job is `continue-on-error`, nothing svipall ships waits on it, and its
+  # artefacts are named `desk-*`, which the `svipall-*` patterns above never match. `desk-attach`
+  # lists in the run's summary which desk files made it.
+  desk:
+    name: desk ${{ matrix.target }}
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            nsh_asset: nsh-windows-x86_64.zip
+            nsh_sha256: f09aaf5155b0c57213fbda29ce1e82cd973694d33c745f74b94a1a966a673433
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            nsh_asset: nsh-macos-arm64.tar.gz
+            nsh_sha256: 28e349b59c0b46e964010c8f858a78af5db4d26012d213c03d15ce28ddff0650
+          # NSH's Linux runtime needs glibc 2.39 and GTK 4.14, which 22.04 lacks. svipall's own
+          # Linux build stays on 22.04 for Debian 12; the desk needs what NSH needs.
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            nsh_asset: nsh-linux-x86_64.tar.gz
+            nsh_sha256: 04457ad3a53c91b66efcee537968c5af7c90df25cf61c18d51135ecc051e22b3
+    env:
+      # The `nsh-*` crates in desk/Cargo.toml are pinned to this version; the CLI must match.
+      NSH_VERSION: "0.7.1"
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: GTK 4 and WebKitGTK 6 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config clang libgtk-4-dev libwebkitgtk-6.0-dev
+
+      # From NSH's GitHub release, as its install scripts do, but pinned: the archive must match
+      # both the digest written above and the `.sha256` NSH publishes beside it.
+      - name: nsh CLI
+        shell: bash
+        env:
+          NSH_ASSET: ${{ matrix.nsh_asset }}
+          NSH_SHA256: ${{ matrix.nsh_sha256 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nsh-dl"
+          cd "$RUNNER_TEMP/nsh-dl"
+          curl -fsSL -o "$NSH_ASSET" "https://github.com/longbridge/nsh/releases/download/v$NSH_VERSION/$NSH_ASSET"
+          published=$(curl -fsSL "https://github.com/longbridge/nsh/releases/download/v$NSH_VERSION/$NSH_ASSET.sha256" | awk '{print $1}')
+          got=$( (sha256sum "$NSH_ASSET" 2>/dev/null || shasum -a 256 "$NSH_ASSET") | awk '{print $1}')
+          if [ "$got" != "$NSH_SHA256" ] || [ "$published" != "$NSH_SHA256" ]; then
+            echo "$NSH_ASSET: got $got, NSH publishes $published, expected $NSH_SHA256" >&2
+            exit 1
+          fi
+          case "$NSH_ASSET" in
+            *.zip) 7z x -y "$NSH_ASSET" > /dev/null ;;
+            *) tar -xzf "$NSH_ASSET" ;;
+          esac
+          # The directory stays whole: nsh finds its runtime next to bin/.
+          "$PWD/nsh/bin/nsh" --version | tee /dev/stderr | grep -q "^nsh $NSH_VERSION "
+          bin="$PWD/nsh/bin"
+          if command -v cygpath > /dev/null; then bin=$(cygpath -w "$bin"); fi
+          echo "$bin" >> "$GITHUB_PATH"
+
+      # windows-latest carries Inno Setup 6, so this asserts and installs only if the image
+      # dropped it. Without it `nsh package` writes the zip, warns and makes no installer.
+      - name: Inno Setup 6 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            "${env:ProgramFiles(x86)}\Inno Setup 6", "$env:ProgramFiles\Inno Setup 6" |
+              ForEach-Object { Join-Path $_ 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            choco install innosetup --version 6.7.1 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed with $LASTEXITCODE" }
+            $iscc = Find-Iscc
+            if (-not $iscc) { throw 'Inno Setup 6 installed, but no ISCC.exe where nsh looks' }
+          }
+          Write-Host "ISCC -> $iscc"
+          Split-Path $iscc | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      # The script sets RUSTFLAGS to the x86-64-v2 baseline (the repository's target-cpu=native
+      # reaches NSH's runner build too) and a short CARGO_TARGET_DIR. The installer must exist,
+      # and its Start menu shortcut must carry the app id Windows notifications need.
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./desk/scripts/package-windows.ps1
+          $out = 'desk/.nsh/out'
+          $setup = Join-Path $out 'Svipall Desk-setup.exe'
+          if (-not (Test-Path -LiteralPath $setup)) { throw "nsh made no installer: $setup" }
+          $iss = Join-Path $out 'Svipall Desk.iss'
+          if (-not (Select-String -LiteralPath $iss -SimpleMatch 'AppUserModelID: "dev.ilien.svipall.desk"' -Quiet)) {
+            throw "the installer's shortcut lacks the AppUserModelID dev.ilien.svipall.desk"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $name = "svipall-desk-$env:VERSION-${{ matrix.target }}"
+          Copy-Item -LiteralPath $setup "dist/$name-setup.exe"
+          Copy-Item -LiteralPath (Join-Path $out 'Svipall Desk.zip') "dist/$name.zip"
+          Get-ChildItem dist | Select-Object Name, Length
+
+      # Signed ad hoc, as the server is: no Developer ID here. `ditto` keeps the signature.
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Empty, not unset: unset hands the build back to .cargo/config.toml's target-cpu=native,
+          # and the x86 baseline means nothing on arm64.
+          export RUSTFLAGS=
+          (cd desk && nsh package --target macos)
+          mkdir -p dist
+          ditto -c -k --keepParent "desk/.nsh/out/Svipall Desk.app" "dist/svipall-desk-$VERSION-${{ matrix.target }}.zip"
+          ls -la dist
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v2
+        run: |
+          (cd desk && nsh package --target linux)
+          mkdir -p dist
+          cp "desk/.nsh/out/Svipall Desk.tar.gz" "dist/svipall-desk-$VERSION-${{ matrix.target }}.tar.gz"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  # The desk files, onto the draft after svipall's `attach`, whatever the desk builds did. Their
+  # lines are appended to the `sha256sums.txt` that `attach` wrote, so re-running `attach` alone
+  # drops them until this job runs again. Allowed to fail for the same reason as `desk`.
+  desk-attach:
+    name: desk attach
+    needs: [version, attach, desk]
+    if: ${{ !cancelled() && needs.attach.result == 'success' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      # Nothing to download when every desk build failed; the next step says so.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: desk-*
+          path: desk
+          merge-multiple: true
+      - name: Which desk builds made it
+        id: files
+        run: |
+          mkdir -p desk
+          cd desk
+          echo "### Svipall Desk" >> "$GITHUB_STEP_SUMMARY"
+          found=0
+          for f in "svipall-desk-$VERSION-x86_64-pc-windows-msvc-setup.exe" \
+                   "svipall-desk-$VERSION-x86_64-pc-windows-msvc.zip" \
+                   "svipall-desk-$VERSION-aarch64-apple-darwin.zip" \
+                   "svipall-desk-$VERSION-x86_64-unknown-linux-gnu.tar.gz"; do
+            if [ -f "$f" ]; then
+              found=1
+              echo "- attached: \`$f\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- **missing**: \`$f\` (its desk job failed; svipall is released without it)" >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Svipall Desk: $f was not built, so the release goes out without it"
+            fi
+          done
+          echo "any=$found" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v2
+        if: steps.files.outputs.any == '1'
+        with:
+          subject-path: "desk/svipall-desk-*"
+      - name: Attach to the draft release
+        if: steps.files.outputs.any == '1'
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern sha256sums.txt --dir sums
+          cd desk
+          # A re-run replaces the desk lines rather than adding a second set.
+          grep -v '  svipall-desk-' ../sums/sha256sums.txt > ../sums/new.txt || true
+          sha256sum svipall-desk-* >> ../sums/new.txt
+          mv ../sums/new.txt ../sums/sha256sums.txt
+          cat ../sums/sha256sums.txt
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber svipall-desk-* ../sums/sha256sums.txt
+
   # One architecture per runner, each on its own hardware. The previous shape asked one amd64
   # runner to build arm64 through QEMU, and a Rust build with BoringSSL and fat LTO under emulation
   # ran past thirty minutes without finishing while the native amd64 half took eight. Each job here

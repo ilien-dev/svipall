@@ -165,6 +165,28 @@ glibc and none of the above constrains the host. On arm64 its browser is Debian'
 rather than Chrome for Testing, which publishes no linux-arm64 build; `svipall doctor` reports it
 as `chromium` instead of `managed`, one step down on fingerprint quality and a real browser.
 
+### The desktop app
+
+Svipall Desk shows what your agents asked svipall to read: each call, who made it, whether the page
+came back or was refused and why, and every attempt on the way. It reads the journal svipall keeps
+on this machine, and it can also set svipall up in your harnesses. Each release carries it beside
+the server archives:
+
+| Platform | Release file |
+|---|---|
+| Windows x86-64 | `svipall-desk-<version>-x86_64-pc-windows-msvc-setup.exe`, a per-user installer, or the portable `svipall-desk-<version>-x86_64-pc-windows-msvc.zip` |
+| macOS Apple silicon | `svipall-desk-<version>-aarch64-apple-darwin.zip`, which holds `Svipall Desk.app` |
+| Linux x86-64 | `svipall-desk-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+
+Nothing in them is signed. The first time you run the Windows installer, SmartScreen stops it with
+"Windows protected your PC"; choose "More info", then "Run anyway". The macOS app is signed ad hoc,
+so a copy downloaded in a browser needs `xattr -dr com.apple.quarantine "Svipall Desk.app"`. The
+Linux build needs GTK 4.14 and WebKitGTK 6.0 (`libgtk-4-1` and `libwebkitgtk-6.0-4` on Debian and
+Ubuntu), so it runs on Ubuntu 24.04 or newer, a higher floor than the server's.
+
+Desk is optional, and these steps never install it unless the user asks. When its build fails, a
+release still goes out without the Desk files; the server archives are always there.
+
 ---
 
 ## 3. Building from source instead

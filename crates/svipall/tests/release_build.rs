@@ -710,3 +710,65 @@ fn nothing_offers_an_intel_macos_build() {
         "install.sh must say so by name rather than 404 on a download"
     );
 }
+
+/// Svipall Desk ships with every release, and it must never hold svipall back: a release whose
+/// server, archives and packages are all built goes public even when NSH or a desk build breaks.
+/// So each desk job may fail without failing the pipeline, nothing svipall publishes waits on it,
+/// and its artefacts stay out of the `svipall-*` pattern that the checksums, the attestation and
+/// the package manifests are built from.
+#[test]
+fn the_desk_ships_beside_svipall_and_never_blocks_it() {
+    let workflow = release_yml();
+    let desk = job(&workflow, "desk").expect("release-assets.yml has a `desk` job");
+    let attach = job(&workflow, "desk-attach").expect("release-assets.yml has a `desk-attach` job");
+    for (name, body) in [("desk", desk), ("desk-attach", attach)] {
+        assert!(
+            body.contains("\n    continue-on-error: true\n"),
+            "{name} must be allowed to fail without failing the release:\n{body}"
+        );
+    }
+    assert!(
+        attach.contains("needs.attach.result == 'success'") && attach.contains("!cancelled()"),
+        "desk-attach runs after svipall's own attach, whatever the desk builds did:\n{attach}"
+    );
+    for consumer in ["packages", "attach"] {
+        let body = job(&workflow, consumer).expect("a job");
+        let needs = body
+            .lines()
+            .find(|l| l.trim_start().starts_with("needs:"))
+            .unwrap_or_default();
+        assert!(
+            !needs.contains("desk"),
+            "{consumer} must not wait for the desk: {needs}"
+        );
+    }
+    assert!(
+        desk.contains("name: desk-${{ matrix.target }}") && !desk.contains("name: svipall-"),
+        "desk artefacts must not match `svipall-*`:\n{desk}"
+    );
+    // NSH's Linux runtime needs glibc 2.39 and GTK 4.14; svipall's own Linux build stays on 22.04,
+    // which the test of the build matrix above holds.
+    assert!(
+        desk.contains("- os: ubuntu-24.04\n            target: x86_64-unknown-linux-gnu"),
+        "the desk's Linux leg builds on ubuntu-24.04:\n{desk}"
+    );
+    // The nsh CLI on the runner is the version the desk crates are pinned to, and its archive is
+    // checked against the digest written here and against the one NSH publishes.
+    let manifest = fs::read_to_string(workspace_root().join("desk/Cargo.toml")).expect("desk");
+    let pin = manifest
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("nsh-core = \"="))
+        .and_then(|v| v.strip_suffix('"'))
+        .expect("desk/Cargo.toml pins nsh-core exactly");
+    assert!(
+        desk.contains(&format!("NSH_VERSION: \"{pin}\"")),
+        "the workflow installs another nsh than desk/Cargo.toml's {pin}:\n{desk}"
+    );
+    for needle in [
+        "releases/download/v$NSH_VERSION/$NSH_ASSET",
+        "$NSH_ASSET.sha256",
+        "$NSH_SHA256",
+    ] {
+        assert!(desk.contains(needle), "the nsh download lacks {needle}");
+    }
+}

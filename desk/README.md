@@ -47,6 +47,8 @@ The installer puts the app in `%LOCALAPPDATA%\Programs\Svipall Desk` and adds a 
 
 Checked on Windows 11 on 29 November 2026, with rustc 1.99 and a cold target directory: the build took 3 min 9 s. `Svipall Desk-setup.exe /VERYSILENT` installed the app, the Start menu shortcut opened its window, and Storage landed under `%APPDATA%\dev.ilien.svipall.desk`. Started with `--background` next to a stand-in `svipall` that reported a newer version, it put a notification in the Action Center under `dev.ilien.svipall.desk`. The same build without the `RUSTFLAGS` override failed in `nsh-core` with the LLVM error.
 
+Every svipall release packages Desk too, in the `desk` job of `.github/workflows/release-assets.yml`. That job runs this script on Windows, `nsh package --target macos` on an Apple-silicon runner and `nsh package --target linux` on Ubuntu 24.04, since NSH's Linux runtime needs glibc 2.39 and GTK 4.14. Each runner gets the `nsh` CLI 0.7.1 from NSH's GitHub release and checks it against a pinned SHA-256. The files are attached as `svipall-desk-<version>-<target>` plus `-setup.exe`, `.zip` or `.tar.gz`, and listed in the release's `sha256sums.txt`. [Installing Svipall](../docs/install.md#the-desktop-app) has the names. A desk build that fails leaves its files out and the release goes ahead. The installer still shows version 0.1.0 from `nsh.json`; svipall's version is only in the file names.
+
 `nsh.json` holds the app id (`dev.ilien.svipall.desk`), single instance and the window size. Settings are kept in NSH Storage, under `%APPDATA%\dev.ilien.svipall.desk\storage.json` on Windows.
 
 ## What it does
@@ -86,4 +88,4 @@ Desk checks for a new svipall at start, every 6 hours and after the machine wake
 - The first install was run with a stand-in installer script. The release installer was not run here, since this machine already has svipall; a test checks that the PowerShell Desk hands it parses.
 - The switch to another method relies on the CLI's note: any note on an installed harness offers it.
 - The macOS and Linux path of the first install uses `install.sh` and was not run.
-- Tested on Windows only.
+- Tested on Windows only. The release builds for macOS and Linux have not run yet.
