@@ -31,7 +31,7 @@ pub const SKILL: &str = include_str!("../assets/skill/SKILL.md");
 pub const UPDATE_SKILL: &str = include_str!("../assets/svipall-update/SKILL.md");
 pub const OPENCODE_COMMAND: &str = include_str!("../assets/opencode/svipall-update.md");
 
-const MARKETPLACE: &str = "ilien-dev/svipall";
+const MARKETPLACE: &str = "illien-dev/svipall";
 const PLUGIN: &str = "svipall@svipall";
 const OPENCODE_SCHEMA: &str = "https://opencode.ai/config.json";
 

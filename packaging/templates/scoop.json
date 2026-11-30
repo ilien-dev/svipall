@@ -1,11 +1,11 @@
 {
   "version": "@VERSION@",
   "description": "Local-first web search and web scraping MCP server for AI agents",
-  "homepage": "https://github.com/ilien-dev/svipall",
+  "homepage": "https://github.com/illien-dev/svipall",
   "license": "AGPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/ilien-dev/svipall/releases/download/v@VERSION@/svipall-@VERSION@-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/illien-dev/svipall/releases/download/v@VERSION@/svipall-@VERSION@-x86_64-pc-windows-msvc.zip",
       "hash": "@SHA_X86_64_PC_WINDOWS_MSVC@"
     }
   },
@@ -17,16 +17,16 @@
     "In Claude Code: claude mcp add svipall -- svipall-mcp"
   ],
   "checkver": {
-    "github": "https://github.com/ilien-dev/svipall"
+    "github": "https://github.com/illien-dev/svipall"
   },
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/ilien-dev/svipall/releases/download/v$version/svipall-$version-x86_64-pc-windows-msvc.zip"
+        "url": "https://github.com/illien-dev/svipall/releases/download/v$version/svipall-$version-x86_64-pc-windows-msvc.zip"
       }
     },
     "hash": {
-      "url": "https://github.com/ilien-dev/svipall/releases/download/v$version/sha256sums.txt"
+      "url": "https://github.com/illien-dev/svipall/releases/download/v$version/sha256sums.txt"
     }
   }
 }

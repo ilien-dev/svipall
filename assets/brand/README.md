@@ -74,4 +74,4 @@ All three are free on Google Fonts under the SIL Open Font License.
 
 Before public use, run a trademark search: hat marks are common.
 
-Identity made with [kothar](https://github.com/ilien-dev/kothar).
+Identity made with [kothar](https://github.com/illien-dev/kothar).

@@ -1,6 +1,6 @@
 {
   "name": "Svipall",
-  "repo": "ilien-dev/svipall",
+  "repo": "illien-dev/svipall",
   "defaultBranch": "main",
   "purpose": "lets an AI agent read the web from the operator's own machine: it fetches, crawls and searches pages, gets past anti-bot walls by evading them, never by breaking access controls, and answers captchas locally.",
   "shipped": [

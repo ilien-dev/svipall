@@ -61,11 +61,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - repo: ilien-dev/homebrew-svipall
+          - repo: illien-dev/homebrew-svipall
             from: homebrew/svipall.rb
             to: Formula/svipall.rb
             key: HOMEBREW_TAP_DEPLOY_KEY
-          - repo: ilien-dev/scoop-svipall
+          - repo: illien-dev/scoop-svipall
             from: scoop/svipall.json
             to: bucket/svipall.json
             key: SCOOP_BUCKET_DEPLOY_KEY

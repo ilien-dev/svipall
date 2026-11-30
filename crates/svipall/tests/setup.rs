@@ -250,7 +250,7 @@ fn claude_switches_from_the_skill_to_the_plugin_and_keeps_everything_else() {
     assert_eq!(
         ran,
         vec![
-            strings(&["plugin", "marketplace", "add", "ilien-dev/svipall"]),
+            strings(&["plugin", "marketplace", "add", "illien-dev/svipall"]),
             strings(&["plugin", "install", "svipall@svipall", "--scope", "user"]),
         ]
     );
@@ -685,7 +685,7 @@ fn the_claude_plugin_runs_the_two_documented_commands_and_then_nothing() {
     assert_eq!(ran[0].0, m.path[0].join(setup::exe("claude")));
     assert_eq!(
         ran[0].1,
-        ["plugin", "marketplace", "add", "ilien-dev/svipall"]
+        ["plugin", "marketplace", "add", "illien-dev/svipall"]
     );
     assert_eq!(
         ran[1].1,
@@ -702,7 +702,7 @@ fn the_claude_plugin_runs_the_two_documented_commands_and_then_nothing() {
     std::fs::create_dir_all(h.join(".claude/plugins")).unwrap();
     std::fs::write(
         h.join(".claude/plugins/known_marketplaces.json"),
-        r#"{"svipall":{"source":{"source":"github","repo":"ilien-dev/svipall"}}}"#,
+        r#"{"svipall":{"source":{"source":"github","repo":"illien-dev/svipall"}}}"#,
     )
     .unwrap();
     let mut ran = Vec::new();

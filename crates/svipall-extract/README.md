@@ -6,7 +6,7 @@ HTML to text, Markdown, links, metadata and typed tables, in **one DOM parse**.
 [![Docs.rs](https://img.shields.io/docsrs/svipall-extract?style=flat-square)](https://docs.rs/svipall-extract)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 
-This is the extraction engine behind [svipall](https://github.com/ilien-dev/svipall), split out
+This is the extraction engine behind [svipall](https://github.com/illien-dev/svipall), split out
 so it can be used on its own. It has no async runtime, makes no network calls, and pulls in nothing
 beyond `scraper`, `regex`, `serde` and `url`.
 

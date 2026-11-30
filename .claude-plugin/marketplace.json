@@ -9,7 +9,7 @@
       "description": "Read any page past its anti-bot wall, plus TikTok, YouTube, Reddit and PDFs, crawl sites, search without an API key, and answer captchas locally. Installs the binary, wires up the MCP server, and ships the skills.",
       "category": "web",
       "license": "AGPL-3.0-only",
-      "homepage": "https://github.com/ilien-dev/svipall"
+      "homepage": "https://github.com/illien-dev/svipall"
     }
   ]
 }

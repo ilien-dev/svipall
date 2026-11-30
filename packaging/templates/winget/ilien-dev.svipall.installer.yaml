@@ -11,7 +11,7 @@ NestedInstallerFiles:
     PortableCommandAlias: svipall-mcp
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/ilien-dev/svipall/releases/download/v@VERSION@/svipall-@VERSION@-x86_64-pc-windows-msvc.zip
+    InstallerUrl: https://github.com/illien-dev/svipall/releases/download/v@VERSION@/svipall-@VERSION@-x86_64-pc-windows-msvc.zip
     InstallerSha256: @SHA_X86_64_PC_WINDOWS_MSVC_UPPER@
 ManifestType: installer
 ManifestVersion: 1.6.0

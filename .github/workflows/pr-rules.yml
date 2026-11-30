@@ -4,7 +4,7 @@ name: PR rules
 # .github/repo-rules.json. It runs on pull_request_target so it also works for forks without
 # an approval, and it checks out the base branch only: the rules and the script are the ones
 # already on the default branch, and no code from the pull request ever runs here.
-# Managed by Nabu (https://github.com/ilien-dev/nabu); do not edit by hand.
+# Managed by Nabu (https://github.com/illien-dev/nabu); do not edit by hand.
 
 on:
   pull_request_target:

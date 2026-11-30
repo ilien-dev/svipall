@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use svipall_http::{HttpFetcher, HttpRequest};
 
-const LATEST_RELEASE: &str = "https://api.github.com/repos/ilien-dev/svipall/releases/latest";
-const RAW_RELEASE: &str = "https://raw.githubusercontent.com/ilien-dev/svipall";
+const LATEST_RELEASE: &str = "https://api.github.com/repos/illien-dev/svipall/releases/latest";
+const RAW_RELEASE: &str = "https://raw.githubusercontent.com/illien-dev/svipall";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -124,11 +124,11 @@ fn command_for(channel: InstallChannel, executable: &Path, latest: &str) -> Stri
             "curl -fsSL {RAW_RELEASE}/v{latest}/install.sh | sh -s -- --version v{latest} --prefix \"{}\" --yes --no-path",
             prefix.display()
         ),
-        InstallChannel::Homebrew => "brew upgrade ilien-dev/svipall/svipall".into(),
+        InstallChannel::Homebrew => "brew upgrade illien-dev/svipall/svipall".into(),
         InstallChannel::Scoop => "scoop update svipall".into(),
         InstallChannel::Cargo => "cargo install svipall --force".into(),
         InstallChannel::Npm => npm_command(executable, latest),
-        InstallChannel::Container => "docker pull ghcr.io/ilien-dev/svipall:latest".into(),
+        InstallChannel::Container => "docker pull ghcr.io/illien-dev/svipall:latest".into(),
         InstallChannel::SystemPackage => {
             "update svipall with the package manager that owns this executable".into()
         }
@@ -303,7 +303,7 @@ async fn install_release(report: &UpdateReport) -> Result<()> {
 
 /// Instructions any agent can follow, whether or not an updater skill was installed.
 pub const UPDATE_GUIDE: &str =
-    "https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/update.md";
+    "https://raw.githubusercontent.com/illien-dev/svipall/main/docs/update.md";
 const REMEMBERED: &str = "update-check.json";
 const ASK_AGAIN_AFTER: u64 = 24 * 60 * 60;
 

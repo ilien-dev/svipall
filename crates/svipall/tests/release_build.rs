@@ -406,12 +406,12 @@ fn every_release_pushes_the_tap_and_the_bucket() {
     let job = job(&workflow, "tap-bucket").expect("release-channels.yml has a `tap-bucket` job");
     for (repo, from, to) in [
         (
-            "ilien-dev/homebrew-svipall",
+            "illien-dev/homebrew-svipall",
             "homebrew/svipall.rb",
             "Formula/svipall.rb",
         ),
         (
-            "ilien-dev/scoop-svipall",
+            "illien-dev/scoop-svipall",
             "scoop/svipall.json",
             "bucket/svipall.json",
         ),

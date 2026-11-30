@@ -127,7 +127,7 @@ fn every_version_in_server_json_is_the_workspace_version() {
             assert!(
                 identifier.ends_with(&format!(":{version}")),
                 "the OCI tag is not on {version}: {identifier}. The release publishes \
-                 ghcr.io/ilien-dev/svipall:<version>, and a tag that does not exist fails \
+                 ghcr.io/illien-dev/svipall:<version>, and a tag that does not exist fails \
                  validation at publish time"
             );
             continue;
@@ -366,7 +366,7 @@ fn in_claude_code_the_installer_prefers_the_official_plugin() {
     for required in [
         "Claude Code plugin (recommended)",
         "CLAUDECODE",
-        "claude plugin marketplace add ilien-dev/svipall",
+        "claude plugin marketplace add illien-dev/svipall",
         "claude plugin install svipall@svipall",
     ] {
         assert!(

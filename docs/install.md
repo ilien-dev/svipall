@@ -5,7 +5,7 @@ opencode, Copilot) and it has everything it needs:
 
 ```
 Install and configure Svipall by following the instructions here:
-https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/install.md
+https://raw.githubusercontent.com/illien-dev/svipall/main/docs/install.md
 ```
 
 A person can follow it too. Every command is exact, and none of them needs an administrator.
@@ -21,7 +21,7 @@ A person can follow it too. Every command is exact, and none of them needs an ad
 
   - **Claude Code plugin (recommended)**: the MCP server, the skills, and `/svipall:setup`,
     `/svipall:update` and `/svipall:doctor`, kept current by the marketplace. Run
-    `claude plugin marketplace add ilien-dev/svipall`, then
+    `claude plugin marketplace add illien-dev/svipall`, then
     `claude plugin install svipall@svipall --scope user` (or `--scope project`), and tell the user
     to restart Claude Code and run `/svipall:setup`. That skill checks the version and installs the
     binary if it is missing, so sections 1 to 6 do not apply.
@@ -72,7 +72,7 @@ svipall update --check
 ```
 
 That command exists in 1.0.5 and newer. For an older binary, read the latest stable `tag_name` from
-`https://api.github.com/repos/ilien-dev/svipall/releases/latest` and identify the existing channel
+`https://api.github.com/repos/illien-dev/svipall/releases/latest` and identify the existing channel
 from the executable path. Do not install a second copy through a guessed channel.
 
 Always show the current version and latest version. If the current version is older, show the exact
@@ -99,11 +99,11 @@ table says which and why.
 
 | Situation | Command |
 |---|---|
-| macOS or Linux | `curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh \| sh` |
-| Windows | `irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 \| iex` |
-| Prefers containers | `docker pull ghcr.io/ilien-dev/svipall:latest` |
-| macOS or Linux, has Homebrew | `brew install ilien-dev/svipall/svipall` |
-| Windows, has Scoop | `scoop bucket add svipall https://github.com/ilien-dev/scoop-svipall` then `scoop install svipall` |
+| macOS or Linux | `curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh \| sh` |
+| Windows | `irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 \| iex` |
+| Prefers containers | `docker pull ghcr.io/illien-dev/svipall:latest` |
+| macOS or Linux, has Homebrew | `brew install illien-dev/svipall/svipall` |
+| Windows, has Scoop | `scoop bucket add svipall https://github.com/illien-dev/scoop-svipall` then `scoop install svipall` |
 | Node is already there | `npx --yes svipall doctor` — downloads the same release build on first use |
 | Rust toolchain is already there | `cargo install svipall` — builds from source, so it can read a model and carries none; `svipall models install` fetches them |
 
@@ -195,7 +195,7 @@ Only if the user asked for it, or no build exists for their platform. It needs a
 plus `cmake`, `nasm`, `perl` and `llvm` (BoringSSL), and it takes a while.
 
 ```bash
-git clone https://github.com/ilien-dev/svipall
+git clone https://github.com/illien-dev/svipall
 cd svipall
 cargo build --release
 ```
@@ -347,7 +347,7 @@ Project scope is not covered. For that, and for any other harness, follow the re
 Both integration choices include the canonical Agent Skill and the small explicit updater skill.
 Use the `version` printed by `svipall --version` and install both from the **matching release tag**:
 `skill/SKILL.md` and `skills/svipall-update/SKILL.md`. For example, join `v<version>` into
-`https://raw.githubusercontent.com/ilien-dev/svipall/v<version>/skill/SKILL.md`. A release archive
+`https://raw.githubusercontent.com/illien-dev/svipall/v<version>/skill/SKILL.md`. A release archive
 already contains `SKILL.md` and `svipall-update/SKILL.md`. For a source build, copy them from the
 same source checkout. Never pair a stable binary with the current `main` skills: their commands may
 have changed.
@@ -388,7 +388,7 @@ If the user chose **MCP + Skill**, continue with step 6.
 ## 6. Register the MCP server
 
 Resolve `svipall-mcp` to an absolute path and use it below. For a container, the command and args are
-`docker run -i --rm -v svipall-home:/data ghcr.io/ilien-dev/svipall:latest`; `-i` keeps MCP stdin
+`docker run -i --rm -v svipall-home:/data ghcr.io/illien-dev/svipall:latest`; `-i` keeps MCP stdin
 open and the volume preserves profiles, cache and learned routes. For npm, use
 `npx --yes --package=svipall svipall-mcp`: `--package` is required because `svipall-mcp` is a binary
 inside the `svipall` package, not a package of its own.
@@ -489,7 +489,7 @@ In Claude Code, `/svipall:setup` offers this and does it for you. By hand, add t
 <!-- END SVIPALL -->
 ```
 
-and put [the routing rules](https://raw.githubusercontent.com/ilien-dev/svipall/main/plugins/svipall/memory/SVIPALL.md)
+and put [the routing rules](https://raw.githubusercontent.com/illien-dev/svipall/main/plugins/svipall/memory/SVIPALL.md)
 at `~/.claude/svipall/SVIPALL.md`. Keep the markers, because they are what makes it removable.
 
 There is also a strict mode, off by default, in which Claude Code's own `WebFetch` and `WebSearch`

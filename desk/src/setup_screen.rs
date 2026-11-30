@@ -13,8 +13,8 @@ use crate::ui::*;
 use crate::{Screen, State, red_cap};
 
 /// Where a person learns the other ways to install svipall.
-const INSTALL_DOCS: &str = "https://github.com/ilien-dev/svipall/blob/main/docs/install.md";
-const REST_DOCS: &str = "https://github.com/ilien-dev/svipall/blob/main/docs/rest.md";
+const INSTALL_DOCS: &str = "https://github.com/illien-dev/svipall/blob/main/docs/install.md";
+const REST_DOCS: &str = "https://github.com/illien-dev/svipall/blob/main/docs/rest.md";
 
 pub fn screen(s: State) -> impl IntoElement {
     view()

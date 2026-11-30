@@ -5,8 +5,8 @@
   "mcpName": "dev.ilien.svipall/mcp",
   "license": "AGPL-3.0-only",
   "author": "ilien <code@ilien.dev>",
-  "homepage": "https://github.com/ilien-dev/svipall",
-  "repository": { "type": "git", "url": "git+https://github.com/ilien-dev/svipall.git" },
+  "homepage": "https://github.com/illien-dev/svipall",
+  "repository": { "type": "git", "url": "git+https://github.com/illien-dev/svipall.git" },
   "keywords": ["scraping", "crawler", "captcha", "mcp", "ai", "agent", "browser", "web-search", "web-scraping", "markdown", "tiktok", "youtube", "reddit", "pdf"],
   "bin": {
     "svipall": "bin/svipall.js",

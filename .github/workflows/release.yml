@@ -17,7 +17,7 @@ name: Release
 # opened by a bot whose checks wait for approval and which cannot merge past the ruleset; the
 # admin token opens it like a person does and merges it with --admin, which the ruleset lets
 # admins do. token-check.yml warns before it expires.
-# Managed by Nabu (https://github.com/ilien-dev/nabu); do not edit by hand.
+# Managed by Nabu (https://github.com/illien-dev/nabu); do not edit by hand.
 
 on:
   push:

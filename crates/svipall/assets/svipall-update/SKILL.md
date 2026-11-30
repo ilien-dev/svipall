@@ -29,7 +29,7 @@ If `installed` is false and `update_available` is still true, `note` says why:
 
 No binary at all → offer the setup flow; an update is not an installation. A binary older than
 1.0.5 answers `svipall update` with an error: read `tag_name` from
-`https://api.github.com/repos/ilien-dev/svipall/releases/latest` and run that tag's installer with
+`https://api.github.com/repos/illien-dev/svipall/releases/latest` and run that tag's installer with
 `--version <tag> --prefix <directory of the current svipall> --yes` (`-Version`, `-Prefix`, `-Yes`
 in PowerShell). The older `svipall update --install` spelling still works.
 

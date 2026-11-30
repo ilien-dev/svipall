@@ -4,7 +4,7 @@ name: Release token
 # it expires (the github-authentication-token-expiration header of any API answer) and opens
 # an issue 30 days before, or at once when the token is missing or no longer works. Without
 # it the release workflow stops publishing versions.
-# Managed by Nabu (https://github.com/ilien-dev/nabu); do not edit by hand.
+# Managed by Nabu (https://github.com/illien-dev/nabu); do not edit by hand.
 
 on:
   schedule:

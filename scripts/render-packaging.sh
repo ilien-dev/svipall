@@ -14,7 +14,7 @@ set -euo pipefail
 version="${1:-}"
 sums="${2:-}"
 out="${3:-packaging/dist}"
-repo="ilien-dev/svipall"
+repo="illien-dev/svipall"
 
 if [ -z "$version" ]; then
     echo "usage: $0 <version> [sha256sums.txt] [out-dir]" >&2

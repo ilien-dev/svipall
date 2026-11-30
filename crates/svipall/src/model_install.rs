@@ -19,7 +19,7 @@ use std::sync::Arc;
 use svipall_http::{HttpFetcher, HttpRequest};
 
 /// Where the release keeps the archive. The same host `install.sh` downloads from.
-const RELEASES: &str = "https://github.com/ilien-dev/svipall/releases/download";
+const RELEASES: &str = "https://github.com/illien-dev/svipall/releases/download";
 
 /// `SVIPALL_RELEASES_URL` replaces it: a mirror inside a network that cannot reach GitHub, and how
 /// the tests serve an archive over a real socket instead of describing what one would look like.
