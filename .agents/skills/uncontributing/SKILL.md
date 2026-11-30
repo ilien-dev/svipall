@@ -1,6 +1,6 @@
 ---
 name: uncontributing
-description: Use before opening an issue, creating a branch, committing for a pull request, or writing a pull request title or description in the Svipall repository (ilien-dev/svipall), even when the user only says "open a PR", "send this upstream" or "make a branch". Walks through CONTRIBUTING.md (one change per PR, <type>/ branch names, Conventional Commit titles that decide the version, the short PR format, measured changes, screenshots) and checks the result with .github/scripts/check-pr.cjs.
+description: Use before opening an issue, creating a branch, committing for a pull request, or writing a pull request title or description in the Svipall repository (illien-dev/svipall), even when the user only says "open a PR", "send this upstream" or "make a branch". Walks through CONTRIBUTING.md (one change per PR, <type>/ branch names, Conventional Commit titles that decide the version, the short PR format, measured changes, screenshots) and checks the result with .github/scripts/check-pr.cjs.
 ---
 
 # Contributing to Svipall
@@ -14,8 +14,8 @@ out the difference. The check script decides, not this text: run it.
 - Svipall lets an AI agent read the web from the operator's own machine: it fetches, crawls and searches pages, gets past anti-bot walls by evading them, never by breaking access controls, and answers captchas locally. If the change does not serve that, say so and stop: it will be rejected.
 - Search before writing anything:
   ```
-  gh pr list --repo ilien-dev/svipall --state all --search "<keywords>"
-  gh issue list --repo ilien-dev/svipall --state all --search "<keywords>"
+  gh pr list --repo illien-dev/svipall --state all --search "<keywords>"
+  gh issue list --repo illien-dev/svipall --state all --search "<keywords>"
   ```
   If a PR or issue already covers it, report it to the user instead of duplicating it.
 

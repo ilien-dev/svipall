@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use crate::update::quiet;
 
-const LATEST_RELEASE: &str = "https://api.github.com/repos/ilien-dev/svipall/releases/latest";
-const RAW_RELEASE: &str = "https://raw.githubusercontent.com/ilien-dev/svipall";
+const LATEST_RELEASE: &str = "https://api.github.com/repos/illien-dev/svipall/releases/latest";
+const RAW_RELEASE: &str = "https://raw.githubusercontent.com/illien-dev/svipall";
 /// `svipall serve` without `--port` and with `rest_port = 0` listens here.
 pub const DEFAULT_REST_PORT: u16 = 8788;
 

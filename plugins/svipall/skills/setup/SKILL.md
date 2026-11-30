@@ -22,7 +22,7 @@ svipall --version
 - **Command not found** → step 2.
 
 For 1.0.5 and newer, run `svipall update --check`. For an older binary, read the latest stable
-`tag_name` from `https://api.github.com/repos/ilien-dev/svipall/releases/latest`. State the current
+`tag_name` from `https://api.github.com/repos/illien-dev/svipall/releases/latest`. State the current
 version and latest version even when they are equal.
 
 If a newer release exists, show the detected installation channel, the exact update command, and
@@ -46,9 +46,9 @@ matching command from this table and ask before running it.
 
 | Platform | Command |
 |---|---|
-| macOS / Linux | `curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh \| sh` |
-| Windows | `irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 \| iex` |
-| Any, prefers a container | `docker pull ghcr.io/ilien-dev/svipall:latest` |
+| macOS / Linux | `curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh \| sh` |
+| Windows | `irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 \| iex` |
+| Any, prefers a container | `docker pull ghcr.io/illien-dev/svipall:latest` |
 
 Homebrew, Scoop, winget, the AUR and npm are **not published yet**, so never suggest them: the user
 gets `No package found matching input criteria` and concludes the tool is broken.
@@ -59,7 +59,7 @@ or `%LOCALAPPDATA%\Programs\svipall\svipall.exe`) before concluding anything wen
 the user to open a new terminal.
 
 If the user chose Docker, the MCP command is
-`docker run -i --rm -v svipall-home:/data ghcr.io/ilien-dev/svipall:latest` — see step 4.
+`docker run -i --rm -v svipall-home:/data ghcr.io/illien-dev/svipall:latest` — see step 4.
 
 ## 3. Check the installation
 
@@ -85,7 +85,7 @@ If the tools are not there:
 
 - **The binary is not on PATH for the process that launched Claude Code.** Register it by absolute
   path instead: `claude mcp add -s user svipall -- /absolute/path/to/svipall-mcp`
-- **Docker install.** `claude mcp add -s user svipall -- docker run -i --rm -v svipall-home:/data ghcr.io/ilien-dev/svipall:latest`
+- **Docker install.** `claude mcp add -s user svipall -- docker run -i --rm -v svipall-home:/data ghcr.io/illien-dev/svipall:latest`
 
 Either way, tell the user to restart Claude Code afterwards.
 
@@ -103,7 +103,7 @@ On yes:
 1. Copy the plugin's `memory/SVIPALL.md` to `~/.claude/svipall/SVIPALL.md`, creating the directory.
    That file is at `../../memory/SVIPALL.md` relative to this skill — resolve it from this file's
    own path, not from the working directory. If you cannot find it, fetch
-   `https://raw.githubusercontent.com/ilien-dev/svipall/main/plugins/svipall/memory/SVIPALL.md`
+   `https://raw.githubusercontent.com/illien-dev/svipall/main/plugins/svipall/memory/SVIPALL.md`
    instead of writing your own version of it. Overwriting the destination is fine — it is ours.
 2. Read `~/.claude/CLAUDE.md` (create it empty if absent). **Ask a second time before writing, and
    ask in plain words.** Assume the user has never seen a memory file: three lines of markup shown

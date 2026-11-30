@@ -3,11 +3,11 @@ PackageIdentifier: ilien-dev.svipall
 PackageVersion: "@VERSION@"
 PackageLocale: en-US
 Publisher: ilien
-PublisherUrl: https://github.com/ilien-dev
+PublisherUrl: https://github.com/illien-dev
 PackageName: Svipall
-PackageUrl: https://github.com/ilien-dev/svipall
+PackageUrl: https://github.com/illien-dev/svipall
 License: AGPL-3.0-only
-LicenseUrl: https://github.com/ilien-dev/svipall/blob/main/LICENSE
+LicenseUrl: https://github.com/illien-dev/svipall/blob/main/LICENSE
 ShortDescription: Local-first web search and web scraping MCP server for AI agents
 Description: |-
   Svipall turns any web page into LLM-ready Markdown, crawls whole sites, searches without an
@@ -27,6 +27,6 @@ Tags:
   - tiktok
   - youtube
   - reddit
-ReleaseNotesUrl: https://github.com/ilien-dev/svipall/releases/tag/v@VERSION@
+ReleaseNotesUrl: https://github.com/illien-dev/svipall/releases/tag/v@VERSION@
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

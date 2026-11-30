@@ -27,12 +27,12 @@ What separates them is whether somebody else has to say yes.
 | Channel | Platforms | Where it lives |
 |---|---|---|
 | `install.sh` / `install.ps1` | macOS, Linux, Windows | This repo, plus the release assets |
-| **Homebrew tap** | macOS and Linux | [`ilien-dev/homebrew-svipall`](https://github.com/ilien-dev/homebrew-svipall) |
-| **Scoop bucket** | Windows | [`ilien-dev/scoop-svipall`](https://github.com/ilien-dev/scoop-svipall) |
+| **Homebrew tap** | macOS and Linux | [`illien-dev/homebrew-svipall`](https://github.com/illien-dev/homebrew-svipall) |
+| **Scoop bucket** | Windows | [`illien-dev/scoop-svipall`](https://github.com/illien-dev/scoop-svipall) |
 | `.deb` / `.rpm` | Debian/Ubuntu, Fedora/RHEL | Attached to each release; `dpkg -i` / `rpm -i` |
 | Container image | Anywhere with Docker | `ghcr.io`, pushed with the workflow's own `GITHUB_TOKEN` |
 
-A tap and a bucket are **repositories, not submissions**. `brew install ilien-dev/svipall/svipall`
+A tap and a bucket are **repositories, not submissions**. `brew install illien-dev/svipall/svipall`
 and `scoop bucket add svipall …` work the moment the file is in the repo. Nobody reviews either.
 What does need review is `homebrew-core` or Scoop's own `main` bucket, and neither is necessary.
 
@@ -58,7 +58,7 @@ time:
 | Field on npmjs.com | Value |
 |---|---|
 | Provider | GitHub Actions |
-| Organization or user | `ilien-dev` |
+| Organization or user | `illien-dev` |
 | Repository | `svipall` |
 | Workflow filename | `release.yml` (the filename, not a path, and with the extension) |
 | Environment name | leave empty |
@@ -153,10 +153,10 @@ key per repository, so the worst a leaked key can do is write to that one reposi
 
 ```bash
 ssh-keygen -t ed25519 -N "" -C release -f tap && ssh-keygen -t ed25519 -N "" -C release -f bucket
-gh repo deploy-key add tap.pub    -R ilien-dev/homebrew-svipall --allow-write -t svipall-release
-gh repo deploy-key add bucket.pub -R ilien-dev/scoop-svipall    --allow-write -t svipall-release
-gh secret set HOMEBREW_TAP_DEPLOY_KEY  -R ilien-dev/svipall < tap
-gh secret set SCOOP_BUCKET_DEPLOY_KEY  -R ilien-dev/svipall < bucket
+gh repo deploy-key add tap.pub    -R illien-dev/homebrew-svipall --allow-write -t svipall-release
+gh repo deploy-key add bucket.pub -R illien-dev/scoop-svipall    --allow-write -t svipall-release
+gh secret set HOMEBREW_TAP_DEPLOY_KEY  -R illien-dev/svipall < tap
+gh secret set SCOOP_BUCKET_DEPLOY_KEY  -R illien-dev/svipall < bucket
 rm tap tap.pub bucket bucket.pub
 ```
 

@@ -17,7 +17,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = 'ilien-dev/svipall'
+$repo = 'illien-dev/svipall'
 $Version = $Version -replace '^v', ''
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root

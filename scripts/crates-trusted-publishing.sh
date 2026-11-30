@@ -11,7 +11,7 @@
 # again, or after a new crate joins the workspace, is safe.
 set -euo pipefail
 
-owner="ilien-dev"
+owner="illien-dev"
 repo="svipall"
 api="https://crates.io/api/v1/trusted_publishing/github_configs"
 agent="svipall-trusted-publishing (github.com/$owner/$repo)"

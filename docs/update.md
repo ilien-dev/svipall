@@ -3,7 +3,7 @@
 This page is written to be executed. Paste this to the agent you use Svipall with:
 
 ```
-Update Svipall by following https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/update.md
+Update Svipall by following https://raw.githubusercontent.com/illien-dev/svipall/main/docs/update.md
 ```
 
 Or run the one command yourself, in a terminal:

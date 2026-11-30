@@ -156,7 +156,7 @@ fn the_registry_entry_names_this_version_in_every_package_it_points_at() {
          cargo packages are three. Run scripts/sync-version"
     );
     assert!(
-        entry.contains(&format!("ghcr.io/ilien-dev/svipall:{version}\"")),
+        entry.contains(&format!("ghcr.io/illien-dev/svipall:{version}\"")),
         "the OCI package in server.json points at a container tag that is not {version}. \
          Run scripts/sync-version"
     );

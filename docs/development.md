@@ -8,7 +8,7 @@ Only worth it to contribute, or on a platform with no published build. Needs a R
 `cmake`, `nasm`, `perl` and `llvm` (BoringSSL).
 
 ```bash
-git clone https://github.com/ilien-dev/svipall
+git clone https://github.com/illien-dev/svipall
 cd svipall
 cargo build --release
 ./target/release/svipall browser install     # optional, recommended: a dedicated Chrome for Testing
@@ -36,7 +36,7 @@ notice.
 
 **TDD: a test before every behaviour change**, and it must fail without the change. `cargo test
 --workspace` must be green. The
-[2026-09-07 validation](https://github.com/ilien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/native-auto-candidate2-20260907/narrow-validation/qc-execution.json)
+[2026-09-07 validation](https://github.com/illien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/native-auto-candidate2-20260907/narrow-validation/qc-execution.json)
 passed **1,216 workspace tests**, with zero failures and 22 ignored by default. Separately, ten
 automatic/learning/timeout tests and four local browser tests passed with their ignored fixtures
 enabled. HTTP/3 passed three tests with one network test ignored, and all four ONNX model tests
@@ -44,9 +44,9 @@ passed. Full QC also passed format, the Clippy feature matrix, CPU/structural bu
 probes, identity coherence and the available SIGIR-23 corpus floors. Source, model and corpus
 hashes were stable. This validation contains the retained narrow heading change. Two broader
 isolated prototypes were rejected after corpus regressions and were not integrated.
-The [2026-09-06 validation](https://github.com/ilien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/automatic-public-20260906/latest-code-validation.md)
+The [2026-09-06 validation](https://github.com/illien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/automatic-public-20260906/latest-code-validation.md)
 covers `e60e10b` plus a test-isolation correction and retains the initial shared-directory assertion
-failure. The [earlier revalidation](https://github.com/ilien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/revalidation-20260906/README.md) records the
+failure. The [earlier revalidation](https://github.com/illien-dev/svipall/blob/a4d76a31cf692e38dc356073df5d038310f1fa4b/bench/experiments/revalidation-20260906/README.md) records the
 1,170-test `dd8a304` run, installation/MCP checks and its initial cache-path/browser failures.
 
 ```powershell
@@ -87,7 +87,7 @@ Nobody writes a version number and nobody pushes a tag. Pull requests are squash
 title becomes one commit on `main`, and [release-please](https://github.com/googleapis/release-please)
 reads those titles: `feat` raises the minor version, `fix`, `perf` and `revert` the patch, and a
 `!` after the type the major. `.github/workflows/release.yml` is managed by
-[Nabu](https://github.com/ilien-dev/nabu), the same file in every repository that follows its
+[Nabu](https://github.com/illien-dev/nabu), the same file in every repository that follows its
 standard, and on each push to `main` it does the rest:
 
 1. release-please opens the release pull request with the new `[workspace.package] version` in

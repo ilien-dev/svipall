@@ -166,7 +166,7 @@ const SHAPES: &[Shape] = &[
         client: Some("terminal"),
         model: None,
         tool: "web_fetch",
-        target: "https://api.github.com/repos/ilien-dev/svipall/releases/latest",
+        target: "https://api.github.com/repos/illien-dev/svipall/releases/latest",
         attempts: &["http: 200 (188ms) OK"],
         blocked: None,
         exit: None,

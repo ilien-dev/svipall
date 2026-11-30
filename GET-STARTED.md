@@ -22,7 +22,7 @@ If you already use Claude Code, Cursor, Codex or something similar, paste this t
 
 ```
 Install and configure Svipall by following the instructions here:
-https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/install.md
+https://raw.githubusercontent.com/illien-dev/svipall/main/docs/install.md
 ```
 
 In Claude Code it installs the official plugin, unless you ask for something else. The plugin
@@ -44,7 +44,7 @@ update the copy shared by your assistants or keep using the one you have.
 Three lines, in the Claude Code prompt:
 
 ```
-/plugin marketplace add ilien-dev/svipall
+/plugin marketplace add illien-dev/svipall
 /plugin install svipall@svipall
 /svipall:setup
 ```
@@ -62,13 +62,13 @@ Open a terminal and paste one line.
 **macOS or Linux**
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh | sh
 ```
 
 **Windows** (in PowerShell: search the Start menu for it)
 
 ```
-irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 | iex
 ```
 
 You will see it download a file, check it, and print where it put things. It never asks for your
@@ -116,13 +116,13 @@ You get the page back as clean text.
 **macOS or Linux**
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh | sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh | sh -s -- --uninstall
 ```
 
 **Windows**
 
 ```
-irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 -OutFile i.ps1; ./i.ps1 -Uninstall
+irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 -OutFile i.ps1; ./i.ps1 -Uninstall
 ```
 
 That removes the program. It leaves the folder `.svipall` in your home directory alone (that is

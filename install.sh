@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install svipall on Linux or macOS.
 #
-#   curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh | sh
 #
 # It downloads a release build, checks it against the published sha256, puts both binaries in a
 # directory this user owns, and tells you what it touched. It never asks for root, never writes
@@ -19,7 +19,7 @@
 # POSIX sh on purpose: this runs before anything is installed, including bash on some images.
 set -eu
 
-REPO="ilien-dev/svipall"
+REPO="illien-dev/svipall"
 PREFIX="${SVIPALL_PREFIX:-$HOME/.local/bin}"
 VERSION=""
 FROM_FILE=""

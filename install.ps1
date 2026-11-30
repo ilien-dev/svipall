@@ -1,6 +1,6 @@
 # Install svipall on Windows.
 #
-#   irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 | iex
 #
 # It downloads a release build, checks it against the published sha256, puts both binaries in a
 # directory this user owns, and tells you what it touched. It never needs an administrator, never
@@ -26,7 +26,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = 'ilien-dev/svipall'
+$repo = 'illien-dev/svipall'
 # GitHub serves TLS 1.2 only; Windows PowerShell 5.1 does not always default to it, and the
 # failure is an unhelpful "could not create SSL/TLS secure channel".
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

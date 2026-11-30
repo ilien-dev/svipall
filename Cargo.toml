@@ -20,7 +20,7 @@ resolver = "2"
 # of them drifts. The release workflow turns this number into the tag.
 [workspace.package]
 version = "2.10.0"
-repository = "https://github.com/ilien-dev/svipall"
+repository = "https://github.com/illien-dev/svipall"
 
 # Portable release artifacts. The local `release` profile inherits `target-cpu=native` from
 # .cargo/config.toml, which produces a binary that can die with an illegal instruction on someone

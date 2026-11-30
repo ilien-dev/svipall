@@ -123,7 +123,7 @@ Svipall does not: its proxies and its scale. Svipall visits from your own connec
 In Claude Code, paste these three lines one at a time:
 
 ```text
-/plugin marketplace add ilien-dev/svipall
+/plugin marketplace add illien-dev/svipall
 /plugin install svipall@svipall
 /svipall:setup
 ```
@@ -142,7 +142,7 @@ Paste this into the app's chat and let it do the setup. It asks whether you want
 
 ```text
 Install and configure Svipall by following the instructions here:
-https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/install.md
+https://raw.githubusercontent.com/illien-dev/svipall/main/docs/install.md
 ```
 </details>
 
@@ -150,8 +150,8 @@ https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/install.md
 <summary><b>From a terminal</b></summary>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ilien-dev/svipall/main/install.sh | sh   # macOS, Linux
-irm https://raw.githubusercontent.com/ilien-dev/svipall/main/install.ps1 | iex        # Windows
+curl -fsSL https://raw.githubusercontent.com/illien-dev/svipall/main/install.sh | sh   # macOS, Linux
+irm https://raw.githubusercontent.com/illien-dev/svipall/main/install.ps1 | iex        # Windows
 ```
 
 Homebrew, Scoop, npm and a container image are in [docs/install.md](docs/install.md).

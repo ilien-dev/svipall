@@ -12,7 +12,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 
-const REPO = 'ilien-dev/svipall';
+const REPO = 'illien-dev/svipall';
 const VERSION = require('./package.json').version;
 
 const TARGETS = {
