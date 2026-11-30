@@ -5,7 +5,7 @@ owner did not invite it. What follows is not legal advice, and it is not part of
 licence. It states the terms on which this software is published, and where
 responsibility sits.
 
-Throughout this page, "the author" means ilien <code@ilien.dev>, the copyright
+Throughout this page, "the author" means illien <code@illien.dev>, the copyright
 holder of svipall.
 
 ## No warranty, no liability

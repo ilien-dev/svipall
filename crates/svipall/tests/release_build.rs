@@ -337,7 +337,7 @@ fn every_release_archive_carries_the_explicit_update_skill() {
     );
 }
 
-/// The registry's `?search=` finds nothing for the full name `dev.ilien.svipall/mcp`, even with
+/// The registry's `?search=` finds nothing for the full name `dev.illien.svipall/mcp`, even with
 /// 1.0.0 published, so a second send would have been refused as a duplicate instead of skipped.
 /// The server's own versions endpoint answers exactly.
 #[test]
@@ -346,7 +346,7 @@ fn the_registry_is_asked_for_this_server_by_name() {
         .expect("mcp-registry.yml")
         .replace("\r\n", "\n");
     assert!(
-        own.contains("/v0.1/servers/dev.ilien.svipall%2Fmcp/versions"),
+        own.contains("/v0.1/servers/dev.illien.svipall%2Fmcp/versions"),
         "mcp-registry.yml must read the server's own versions"
     );
     assert!(

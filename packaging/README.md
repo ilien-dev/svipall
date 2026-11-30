@@ -100,7 +100,7 @@ rather than a release. The cargo one is the trap it exists for: crates.io strips
 it renders a README, so the `<!-- mcp-name: … -->` form the registry's own documentation shows for
 PyPI and NuGet leaves the validator nothing to find.
 
-**The name is `dev.ilien.svipall/mcp`, and it is permanent.** The registry has no rename and no
+**The name is `dev.illien.svipall/mcp`, and it is permanent.** The registry has no rename and no
 unpublish. A different name is a second server, forever. It also decides the authentication: only
 DNS authentication grants a *subdomain* of the domain it verifies, so `.well-known` HTTP auth, which
 grants the bare domain alone, cannot publish this name.
@@ -119,7 +119,7 @@ Then, once each:
 
 | Where | What |
 |---|---|
-| DNS for `ilien.dev` | a TXT record on the apex: `v=MCPv1; k=ed25519; p=<public key>` |
+| DNS for `illien.dev` | a TXT record on the apex: `v=MCPv1; k=ed25519; p=<public key>` |
 | Repository secrets | `MCP_PRIVATE_KEY` = the hex private key |
 
 Keep `key.pem` off this machine's repositories and out of the release. Rotating it is a new TXT

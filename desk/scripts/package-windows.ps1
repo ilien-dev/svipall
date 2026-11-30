@@ -3,7 +3,7 @@
 #   desk\.nsh\out\Svipall Desk.zip         the same, portable
 #   desk\.nsh\out\Svipall Desk-setup.exe   per-user installer, when Inno Setup 6 is installed;
 #                                          its Start menu shortcut carries the AppUserModelID
-#                                          dev.ilien.svipall.desk that Windows notifications need
+#                                          dev.illien.svipall.desk that Windows notifications need
 #
 #   .\desk\scripts\package-windows.ps1 [-TargetDir C:\t\desk-pkg]
 #

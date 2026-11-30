@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
-PackageIdentifier: ilien-dev.svipall
+PackageIdentifier: illien-dev.svipall
 PackageVersion: "@VERSION@"
 PackageLocale: en-US
-Publisher: ilien
+Publisher: illien
 PublisherUrl: https://github.com/illien-dev
 PackageName: Svipall
 PackageUrl: https://github.com/illien-dev/svipall

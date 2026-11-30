@@ -7,9 +7,9 @@ name: mcp-registry
 # crate's README. `registry_manifest.rs` keeps those three in step with `server.json` offline;
 # this is where they meet what actually published.
 #
-# Authentication is DNS, not GitHub: the name is `dev.ilien.svipall/mcp`, and only DNS auth grants
+# Authentication is DNS, not GitHub: the name is `dev.illien.svipall/mcp`, and only DNS auth grants
 # a subdomain of the domain it verifies. `MCP_PRIVATE_KEY` is the Ed25519 key whose public half is
-# the `v=MCPv1` TXT record on ilien.dev.
+# the `v=MCPv1` TXT record on illien.dev.
 #
 # Its own workflow so it can be sent again. `release-channels.yml` calls it last, with the tag,
 # after every artefact it points at exists. When that call fails, re-running the release reuses the
@@ -85,7 +85,7 @@ jobs:
           # by name, not through `?search=`, which finds nothing for the full name even once it is
           # published. A server with no entry yet is a 404, which is an empty list here.
           published=$( (curl -sS \
-            "https://registry.modelcontextprotocol.io/v0.1/servers/dev.ilien.svipall%2Fmcp/versions" || true) \
+            "https://registry.modelcontextprotocol.io/v0.1/servers/dev.illien.svipall%2Fmcp/versions" || true) \
             | python3 -c "
           import json, sys
           try:
@@ -94,7 +94,7 @@ jobs:
               servers = []
           print(any(s['server']['version'] == sys.argv[1] for s in servers))" "$VERSION")
           if [ "$published" = "True" ]; then
-            echo "dev.ilien.svipall/mcp $VERSION is already published; nothing to do"
+            echo "dev.illien.svipall/mcp $VERSION is already published; nothing to do"
             exit 0
           fi
           # A pasted secret keeps its trailing newline, and mcp-publisher rejects the whole key on
@@ -105,5 +105,5 @@ jobs:
             echo "MCP_PRIVATE_KEY is not 64 hex characters once whitespace is removed (${#key} left)" >&2
             exit 1
           fi
-          ./mcp-publisher login dns --domain ilien.dev --private-key "$key"
+          ./mcp-publisher login dns --domain illien.dev --private-key "$key"
           ./mcp-publisher publish

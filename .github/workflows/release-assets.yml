@@ -648,8 +648,8 @@ jobs:
           $setup = Join-Path $out 'Svipall Desk-setup.exe'
           if (-not (Test-Path -LiteralPath $setup)) { throw "nsh made no installer: $setup" }
           $iss = Join-Path $out 'Svipall Desk.iss'
-          if (-not (Select-String -LiteralPath $iss -SimpleMatch 'AppUserModelID: "dev.ilien.svipall.desk"' -Quiet)) {
-            throw "the installer's shortcut lacks the AppUserModelID dev.ilien.svipall.desk"
+          if (-not (Select-String -LiteralPath $iss -SimpleMatch 'AppUserModelID: "dev.illien.svipall.desk"' -Quiet)) {
+            throw "the installer's shortcut lacks the AppUserModelID dev.illien.svipall.desk"
           }
           New-Item -ItemType Directory -Force dist | Out-Null
           $name = "svipall-desk-$env:VERSION-${{ matrix.target }}"

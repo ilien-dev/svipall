@@ -15,7 +15,7 @@ cargo test --manifest-path desk/Cargo.toml
 
 `nsh run desk`, `nsh test desk` (which runs `App.test.tsx` headless) and `nsh package` build NSH's own runner in `desk/.nsh/rust`, and the repository's `.cargo/config.toml` reaches that build too. Its `target-cpu=native` is what stopped rustc 1.99 inside `nsh-core` with `Missing .seh_endepilogue`: the same build with `RUSTFLAGS="-C target-cpu=x86-64-v2"` goes through. Set that variable for `nsh package` and `nsh test`, which both pass with it (`nsh test`: 30 of 30); `nsh run` builds the same runner and was not tried. The runner's lock still resolves 0.7.2 of `nsh-updater` and a few other `nsh-*` crates beside the pinned 0.7.1, and the build works with them.
 
-The first run turns on launch at login, which on Windows writes a value named `dev.ilien.svipall.desk` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`: the executable you ran, a debug build included, followed by `--background`. Turn it off from the tray menu or the Update screen. `nsh test` writes it as well, for its headless runner, so delete that value after a test run.
+The first run turns on launch at login, which on Windows writes a value named `dev.illien.svipall.desk` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`: the executable you ran, a debug build included, followed by `--background`. Turn it off from the tray menu or the Update screen. `nsh test` writes it as well, for its headless runner, so delete that value after a test run.
 
 Desk reads `$SVIPALL_HOME/journal.db`, or `~/.svipall/journal.db` when `SVIPALL_HOME` is unset. Until svipall writes its first call there is no file, and the Traffic screen says so. It picks the file up on its own when it appears. Desk never creates it.
 
@@ -43,13 +43,13 @@ desk\.nsh\out\Svipall Desk.iss         the Inno Setup script
 desk\.nsh\out\Svipall Desk-setup.exe   a per-user installer
 ```
 
-The installer puts the app in `%LOCALAPPDATA%\Programs\Svipall Desk` and adds a Start menu shortcut whose AppUserModelID is `dev.ilien.svipall.desk`, which Windows needs to show the app's notifications. Its uninstaller also removes the `Run` value when it points at the installed copy. The fonts and the brand marks are compiled into the executable, so the folder needs nothing else. `nsh.json` has no icon yet, so the executable shows the default one.
+The installer puts the app in `%LOCALAPPDATA%\Programs\Svipall Desk` and adds a Start menu shortcut whose AppUserModelID is `dev.illien.svipall.desk`, which Windows needs to show the app's notifications. Its uninstaller also removes the `Run` value when it points at the installed copy. The fonts and the brand marks are compiled into the executable, so the folder needs nothing else. `nsh.json` has no icon yet, so the executable shows the default one.
 
-Checked on Windows 11 on 29 November 2026, with rustc 1.99 and a cold target directory: the build took 3 min 9 s. `Svipall Desk-setup.exe /VERYSILENT` installed the app, the Start menu shortcut opened its window, and Storage landed under `%APPDATA%\dev.ilien.svipall.desk`. Started with `--background` next to a stand-in `svipall` that reported a newer version, it put a notification in the Action Center under `dev.ilien.svipall.desk`. The same build without the `RUSTFLAGS` override failed in `nsh-core` with the LLVM error.
+Checked on Windows 11 on 29 November 2026, with rustc 1.99 and a cold target directory: the build took 3 min 9 s. `Svipall Desk-setup.exe /VERYSILENT` installed the app, the Start menu shortcut opened its window, and Storage landed under `%APPDATA%\dev.illien.svipall.desk`. Started with `--background` next to a stand-in `svipall` that reported a newer version, it put a notification in the Action Center under `dev.illien.svipall.desk`. The same build without the `RUSTFLAGS` override failed in `nsh-core` with the LLVM error.
 
 Every svipall release packages Desk too, in the `desk` job of `.github/workflows/release-assets.yml`. That job runs this script on Windows, `nsh package --target macos` on an Apple-silicon runner and `nsh package --target linux` on Ubuntu 24.04, since NSH's Linux runtime needs glibc 2.39 and GTK 4.14. Each runner gets the `nsh` CLI 0.7.1 from NSH's GitHub release and checks it against a pinned SHA-256. The files are attached as `svipall-desk-<version>-<target>` plus `-setup.exe`, `.zip` or `.tar.gz`, and listed in the release's `sha256sums.txt`. [Installing Svipall](../docs/install.md#the-desktop-app) has the names. A desk build that fails leaves its files out and the release goes ahead. The installer still shows version 0.1.0 from `nsh.json`; svipall's version is only in the file names.
 
-`nsh.json` holds the app id (`dev.ilien.svipall.desk`), single instance and the window size. Settings are kept in NSH Storage, under `%APPDATA%\dev.ilien.svipall.desk\storage.json` on Windows.
+`nsh.json` holds the app id (`dev.illien.svipall.desk`), single instance and the window size. Settings are kept in NSH Storage, under `%APPDATA%\dev.illien.svipall.desk\storage.json` on Windows.
 
 ## What it does
 
