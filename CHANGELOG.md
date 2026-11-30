@@ -16,6 +16,20 @@ links under it are the pages in order, and a page not linked there is not publis
 - Same-page links in `docs/faq.md`, `docs/features.md`, `docs/captcha.md` and `docs/privacy.md`
   that pointed at headings no longer in those files now point at the page that holds them.
 
+## [2.11.0](https://github.com/illien-dev/svipall/compare/v2.10.0...v2.11.0) (2026-11-30)
+
+
+### Features
+
+* show which harnesses an update changes ([#81](https://github.com/illien-dev/svipall/issues/81)) ([f7988ba](https://github.com/illien-dev/svipall/commit/f7988bae8f05e20fcf049a5d7b0d5641bec4d724))
+
+
+### Bug Fixes
+
+* give svipall desk its own icon ([#79](https://github.com/illien-dev/svipall/issues/79)) ([59c5d99](https://github.com/illien-dev/svipall/commit/59c5d99d92f247941e2ecbf89f2767f9ca61f05b))
+* hold svipall desk to a centred column on wide windows ([#80](https://github.com/illien-dev/svipall/issues/80)) ([ed77dc9](https://github.com/illien-dev/svipall/commit/ed77dc98f53d896190c074fd6f15cddabfca4837))
+* point every link and install path at the renamed illien-dev account ([#82](https://github.com/illien-dev/svipall/issues/82)) ([3aecf4d](https://github.com/illien-dev/svipall/commit/3aecf4d2895d6534700eb73d0d91f43d7a4f8ebc))
+
 ## [2.10.0](https://github.com/ilien-dev/svipall/compare/v2.9.0...v2.10.0) (2026-11-29)
 
 
