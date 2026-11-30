@@ -377,3 +377,10 @@ fn each_installation_says_whether_it_is_behind_the_latest_release() {
         older.install_command
     );
 }
+
+#[test]
+fn the_installer_channel_updates_in_place_on_every_platform() {
+    // Windows included: install.ps1 moves a running svipall.exe aside instead of failing on it.
+    assert_eq!(update::refusal(InstallChannel::Installer), None);
+    assert!(update::refusal(InstallChannel::Npm).is_some());
+}

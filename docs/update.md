@@ -22,8 +22,10 @@ Asking for the update is the consent, so the agent does not ask again.
 2. If `installed` is false and `update_available` is still true, read `note`:
    - Another channel (Homebrew, Scoop, Cargo, npm, container): run `install_command`, then
      `svipall update` once more to refresh the skills.
-   - Windows: the user closes every harness running `svipall-mcp`, runs `install_command` in
-     PowerShell, then `svipall update` once more.
+   - Windows, on a binary from before the fix: run `install_command` in PowerShell, then
+     `svipall update` once more. Nothing has to be closed: the installer moves a running
+     `svipall.exe` or `svipall-mcp.exe` aside, and each session keeps the old build until it
+     restarts.
    - `channel` is `unknown`: stop and say where the executable is. Never install a second copy.
 3. `installations` lists each harness that has Svipall, how it got there (`plugin`,
    `mcp + skill`, `mcp`, or `cli + skill`) and what the update touches in it (`updates`).

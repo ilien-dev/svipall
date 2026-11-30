@@ -49,7 +49,31 @@ function Runtime-Files($directory) {
     }
 }
 
+# A running svipall-mcp.exe keeps its image, and the DLLs it loaded, locked against writing but not
+# against renaming. Move the old file aside and write the new one in its place, so an update never
+# asks anyone to close a harness: each session keeps the old build until it restarts.
+function Install-File($source, $destination) {
+    if (Test-Path -LiteralPath $destination) {
+        try { Copy-Item -LiteralPath $source -Destination $destination -Force -ErrorAction Stop; return } catch {}
+        $aside = "$destination." + [Guid]::NewGuid().ToString('N').Substring(0, 8) + '.old'
+        Move-Item -LiteralPath $destination -Destination $aside
+        try { Copy-Item -LiteralPath $source -Destination $destination -Force -ErrorAction Stop }
+        catch { Move-Item -LiteralPath $aside -Destination $destination; throw }
+    } else {
+        Copy-Item -LiteralPath $source -Destination $destination -Force
+    }
+}
+
+# What an earlier update moved aside, once nothing holds it any more.
+function Remove-Aside($directory) {
+    if (!(Test-Path -LiteralPath $directory)) { return }
+    Get-ChildItem -LiteralPath $directory -File -Filter '*.old' |
+        Where-Object { $_.Name -match '^[A-Za-z0-9_-]+\.(exe|dll)\.[a-f0-9]{8}\.old$' } |
+        ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch {} }
+}
+
 if ($Uninstall) {
+    Remove-Aside $Prefix
     $removed = $false
     foreach ($runtime in (Runtime-Files $Prefix)) { Remove-Item -LiteralPath $runtime -Force }
     $manifestPath = Join-Path $Prefix 'windows-runtime.json'
@@ -172,13 +196,14 @@ try {
     try { Unblock-File -LiteralPath $archive -ErrorAction SilentlyContinue } catch {}
     Expand-Archive -LiteralPath $archive -DestinationPath $unpack -Force
     New-Item -ItemType Directory -Force -Path $Prefix | Out-Null
-    foreach ($runtime in (Runtime-Files $unpack)) { Copy-Item -LiteralPath $runtime -Destination $Prefix -Force }
+    Remove-Aside $Prefix
+    foreach ($runtime in (Runtime-Files $unpack)) { Install-File $runtime (Join-Path $Prefix (Split-Path -Leaf $runtime)) }
     $manifestPath = Join-Path $unpack 'windows-runtime.json'
     if (Test-Path -LiteralPath $manifestPath) { Copy-Item -LiteralPath $manifestPath -Destination $Prefix -Force }
     foreach ($b in 'svipall.exe', 'svipall-mcp.exe') {
         $src = Join-Path $unpack $b
         if (-not (Test-Path -LiteralPath $src)) { Die "$b is missing from the archive" }
-        Copy-Item -LiteralPath $src -Destination (Join-Path $Prefix $b) -Force
+        Install-File $src (Join-Path $Prefix $b)
     }
     Say "installed svipall.exe and svipall-mcp.exe in $Prefix"
 
