@@ -40,7 +40,7 @@ wrapper and a container image: see the [project README][repo].
 ## Links
 
 - Source, documentation and releases: [illien-dev/svipall][repo]
-- MCP Registry name: `mcp-name: dev.ilien.svipall/mcp`
+- MCP Registry name: `mcp-name: dev.illien.svipall/mcp`
 
 The registry line above is deliberately not an HTML comment: crates.io strips
 comments when it renders a README, so the form that works for PyPI and NuGet would leave the

@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "dev.ilien.svipall/mcp",
+  "name": "dev.illien.svipall/mcp",
   "title": "Svipall",
   "description": "Web search and web scraping MCP: pages past bot walls, TikTok, YouTube, Reddit, PDFs, no API key",
   "version": "2.11.0",

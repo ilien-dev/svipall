@@ -1,6 +1,6 @@
 {
   "name": "svipall",
-  "owner": { "name": "ilien", "email": "code@ilien.dev" },
+  "owner": { "name": "illien", "email": "code@illien.dev" },
   "description": "Svipall: local-first web scraping, crawling, search and captcha solving for AI agents, including TikTok, YouTube, Reddit and PDFs.",
   "plugins": [
     {

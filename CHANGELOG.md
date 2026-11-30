@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The docs are now a site, built from this repository. https://svipall.ilien.dev/docs/ is rendered
+The docs are now a site, built from this repository. https://svipall.illien.dev/docs/ is rendered
 from `docs/` at the latest release, and `docs/README.md` is its index: each `##` is a group, the
 links under it are the pages in order, and a page not linked there is not published.
 
@@ -30,94 +30,94 @@ links under it are the pages in order, and a page not linked there is not publis
 * hold svipall desk to a centred column on wide windows ([#80](https://github.com/illien-dev/svipall/issues/80)) ([ed77dc9](https://github.com/illien-dev/svipall/commit/ed77dc98f53d896190c074fd6f15cddabfca4837))
 * point every link and install path at the renamed illien-dev account ([#82](https://github.com/illien-dev/svipall/issues/82)) ([3aecf4d](https://github.com/illien-dev/svipall/commit/3aecf4d2895d6534700eb73d0d91f43d7a4f8ebc))
 
-## [2.10.0](https://github.com/ilien-dev/svipall/compare/v2.9.0...v2.10.0) (2026-11-29)
+## [2.10.0](https://github.com/illien-dev/svipall/compare/v2.9.0...v2.10.0) (2026-11-29)
 
 
 ### Features
 
-* name tiktok, youtube, reddit and pdfs in the readme and manifests ([#77](https://github.com/ilien-dev/svipall/issues/77)) ([6f67a8c](https://github.com/ilien-dev/svipall/commit/6f67a8c03d551cddc597f5ddcc14e2c6c6f13976))
+* name tiktok, youtube, reddit and pdfs in the readme and manifests ([#77](https://github.com/illien-dev/svipall/issues/77)) ([6f67a8c](https://github.com/illien-dev/svipall/commit/6f67a8c03d551cddc597f5ddcc14e2c6c6f13976))
 
-## [2.9.0](https://github.com/ilien-dev/svipall/compare/v2.8.0...v2.9.0) (2026-11-29)
-
-
-### Features
-
-* switch a harness to another install method from svipall setup ([#72](https://github.com/ilien-dev/svipall/issues/72)) ([6d44fb9](https://github.com/ilien-dev/svipall/commit/6d44fb9c0721e6ce858b98c3368d8670571ea93e))
-
-## [2.8.0](https://github.com/ilien-dev/svipall/compare/v2.7.0...v2.8.0) (2026-11-29)
+## [2.9.0](https://github.com/illien-dev/svipall/compare/v2.8.0...v2.9.0) (2026-11-29)
 
 
 ### Features
 
-* add svipall desk, a desktop reader of the call journal ([#66](https://github.com/ilien-dev/svipall/issues/66)) ([8641acd](https://github.com/ilien-dev/svipall/commit/8641acd9ffb4246711d59af792e8526ee9be7cad))
-* detect harnesses and install svipall into them from the cli ([#67](https://github.com/ilien-dev/svipall/issues/67)) ([d43cade](https://github.com/ilien-dev/svipall/commit/d43cade4be2b9a0fbc571dbb6dae17654de77709))
-* set up svipall from svipall desk ([#68](https://github.com/ilien-dev/svipall/issues/68)) ([ba1fdd2](https://github.com/ilien-dev/svipall/commit/ba1fdd246908fe88577d0d8420bba4667d01a7ee))
+* switch a harness to another install method from svipall setup ([#72](https://github.com/illien-dev/svipall/issues/72)) ([6d44fb9](https://github.com/illien-dev/svipall/commit/6d44fb9c0721e6ce858b98c3368d8670571ea93e))
 
-## [2.7.0](https://github.com/ilien-dev/svipall/compare/v2.6.0...v2.7.0) (2026-11-29)
+## [2.8.0](https://github.com/illien-dev/svipall/compare/v2.7.0...v2.8.0) (2026-11-29)
 
 
 ### Features
 
-* keep a local journal of every call served ([#63](https://github.com/ilien-dev/svipall/issues/63)) ([df25417](https://github.com/ilien-dev/svipall/commit/df25417d7dbda04b56ee27fa6e782f1c10598a2a))
-* say how svipall reached each harness in update --check ([#64](https://github.com/ilien-dev/svipall/issues/64)) ([a88b50a](https://github.com/ilien-dev/svipall/commit/a88b50a3461f97ff9647ffab7e923535901fdfc0))
+* add svipall desk, a desktop reader of the call journal ([#66](https://github.com/illien-dev/svipall/issues/66)) ([8641acd](https://github.com/illien-dev/svipall/commit/8641acd9ffb4246711d59af792e8526ee9be7cad))
+* detect harnesses and install svipall into them from the cli ([#67](https://github.com/illien-dev/svipall/issues/67)) ([d43cade](https://github.com/illien-dev/svipall/commit/d43cade4be2b9a0fbc571dbb6dae17654de77709))
+* set up svipall from svipall desk ([#68](https://github.com/illien-dev/svipall/issues/68)) ([ba1fdd2](https://github.com/illien-dev/svipall/commit/ba1fdd246908fe88577d0d8420bba4667d01a7ee))
 
-## [2.6.0](https://github.com/ilien-dev/svipall/compare/v2.5.0...v2.6.0) (2026-11-29)
-
-
-### Features
-
-* read tiktok from what its own app is answered ([#61](https://github.com/ilien-dev/svipall/issues/61)) ([4a923f3](https://github.com/ilien-dev/svipall/commit/4a923f3a47eb1f03e0c3b933926d36bd0f22e693))
-
-## [2.5.0](https://github.com/ilien-dev/svipall/compare/v2.4.0...v2.5.0) (2026-11-28)
+## [2.7.0](https://github.com/illien-dev/svipall/compare/v2.6.0...v2.7.0) (2026-11-29)
 
 
 ### Features
 
-* say when a thin page would fill in if it were scrolled ([#58](https://github.com/ilien-dev/svipall/issues/58)) ([14cd248](https://github.com/ilien-dev/svipall/commit/14cd24819a2d702259f47a7d10b03c56a6c30837))
+* keep a local journal of every call served ([#63](https://github.com/illien-dev/svipall/issues/63)) ([df25417](https://github.com/illien-dev/svipall/commit/df25417d7dbda04b56ee27fa6e782f1c10598a2a))
+* say how svipall reached each harness in update --check ([#64](https://github.com/illien-dev/svipall/issues/64)) ([a88b50a](https://github.com/illien-dev/svipall/commit/a88b50a3461f97ff9647ffab7e923535901fdfc0))
+
+## [2.6.0](https://github.com/illien-dev/svipall/compare/v2.5.0...v2.6.0) (2026-11-29)
+
+
+### Features
+
+* read tiktok from what its own app is answered ([#61](https://github.com/illien-dev/svipall/issues/61)) ([4a923f3](https://github.com/illien-dev/svipall/commit/4a923f3a47eb1f03e0c3b933926d36bd0f22e693))
+
+## [2.5.0](https://github.com/illien-dev/svipall/compare/v2.4.0...v2.5.0) (2026-11-28)
+
+
+### Features
+
+* say when a thin page would fill in if it were scrolled ([#58](https://github.com/illien-dev/svipall/issues/58)) ([14cd248](https://github.com/illien-dev/svipall/commit/14cd24819a2d702259f47a7d10b03c56a6c30837))
 
 
 ### Bug Fixes
 
-* climb past a challenge served as 401, 429 or 503 ([#55](https://github.com/ilien-dev/svipall/issues/55)) ([f6b3c92](https://github.com/ilien-dev/svipall/commit/f6b3c92e5881f0dd0624ee3603ea35b48a0c2700))
-* read an edge refusal served as 200 as the wall it is ([#57](https://github.com/ilien-dev/svipall/issues/57)) ([5f13e88](https://github.com/ilien-dev/svipall/commit/5f13e88372613b3a5beb0f9a4db442f4413f0463))
+* climb past a challenge served as 401, 429 or 503 ([#55](https://github.com/illien-dev/svipall/issues/55)) ([f6b3c92](https://github.com/illien-dev/svipall/commit/f6b3c92e5881f0dd0624ee3603ea35b48a0c2700))
+* read an edge refusal served as 200 as the wall it is ([#57](https://github.com/illien-dev/svipall/issues/57)) ([5f13e88](https://github.com/illien-dev/svipall/commit/5f13e88372613b3a5beb0f9a4db442f4413f0463))
 
 
 ### Performance
 
-* stop waiting out a wall the same route met twice ([#56](https://github.com/ilien-dev/svipall/issues/56)) ([b3fd2c7](https://github.com/ilien-dev/svipall/commit/b3fd2c7b31c99126ba70a5a7233d23891013df02))
+* stop waiting out a wall the same route met twice ([#56](https://github.com/illien-dev/svipall/issues/56)) ([b3fd2c7](https://github.com/illien-dev/svipall/commit/b3fd2c7b31c99126ba70a5a7233d23891013df02))
 
-## [2.4.0](https://github.com/ilien-dev/svipall/compare/v2.3.0...v2.4.0) (2026-11-27)
+## [2.4.0](https://github.com/illien-dev/svipall/compare/v2.3.0...v2.4.0) (2026-11-27)
 
 
 ### Features
 
-* read an unreadable page from the alternate it declares ([#51](https://github.com/ilien-dev/svipall/issues/51)) ([76a302e](https://github.com/ilien-dev/svipall/commit/76a302eb04d1e286dbcb6de26d153ed4b104b5d7))
+* read an unreadable page from the alternate it declares ([#51](https://github.com/illien-dev/svipall/issues/51)) ([76a302e](https://github.com/illien-dev/svipall/commit/76a302eb04d1e286dbcb6de26d153ed4b104b5d7))
 
 
 ### Bug Fixes
 
-* ask an api at the pace it declares and wait out its 429 ([#47](https://github.com/ilien-dev/svipall/issues/47)) ([bc41d16](https://github.com/ilien-dev/svipall/commit/bc41d1697634d1f9340d5bafd83d12993f3818cd))
-* file a verdict under the site that answered, not its redirector ([#52](https://github.com/ilien-dev/svipall/issues/52)) ([d7b78fc](https://github.com/ilien-dev/svipall/commit/d7b78fc648f3c5c313d658873ecc6facc1ae2b4b))
-* keep the log retention test inside one second of the clock ([#50](https://github.com/ilien-dev/svipall/issues/50)) ([b4c7ec9](https://github.com/ilien-dev/svipall/commit/b4c7ec992e60c18bf35ab7771dc018aeb346357f))
+* ask an api at the pace it declares and wait out its 429 ([#47](https://github.com/illien-dev/svipall/issues/47)) ([bc41d16](https://github.com/illien-dev/svipall/commit/bc41d1697634d1f9340d5bafd83d12993f3818cd))
+* file a verdict under the site that answered, not its redirector ([#52](https://github.com/illien-dev/svipall/issues/52)) ([d7b78fc](https://github.com/illien-dev/svipall/commit/d7b78fc648f3c5c313d658873ecc6facc1ae2b4b))
+* keep the log retention test inside one second of the clock ([#50](https://github.com/illien-dev/svipall/issues/50)) ([b4c7ec9](https://github.com/illien-dev/svipall/commit/b4c7ec992e60c18bf35ab7771dc018aeb346357f))
 
-## [2.3.0](https://github.com/ilien-dev/svipall/compare/v2.2.0...v2.3.0) (2026-11-27)
+## [2.3.0](https://github.com/illien-dev/svipall/compare/v2.2.0...v2.3.0) (2026-11-27)
 
 
 ### Features
 
-* read a script-only page from the schema.org data it declares ([#48](https://github.com/ilien-dev/svipall/issues/48)) ([9a5adb2](https://github.com/ilien-dev/svipall/commit/9a5adb2ded8dcf6828dca9f31205ddeaad97f6f8))
+* read a script-only page from the schema.org data it declares ([#48](https://github.com/illien-dev/svipall/issues/48)) ([9a5adb2](https://github.com/illien-dev/svipall/commit/9a5adb2ded8dcf6828dca9f31205ddeaad97f6f8))
 
 
 ### Bug Fixes
 
-* pace a route that serves data as data, not as a page ([#46](https://github.com/ilien-dev/svipall/issues/46)) ([bdfd9d2](https://github.com/ilien-dev/svipall/commit/bdfd9d2bf1eaddb7b90e3f4f077a2d7b97063fca))
+* pace a route that serves data as data, not as a page ([#46](https://github.com/illien-dev/svipall/issues/46)) ([bdfd9d2](https://github.com/illien-dev/svipall/commit/bdfd9d2bf1eaddb7b90e3f4f077a2d7b97063fca))
 
-## [2.2.0](https://github.com/ilien-dev/svipall/compare/v2.1.0...v2.2.0) (2026-11-26)
+## [2.2.0](https://github.com/illien-dev/svipall/compare/v2.1.0...v2.2.0) (2026-11-26)
 
 
 ### Features
 
-* read reddit from its public pages at the http tier ([#42](https://github.com/ilien-dev/svipall/issues/42)) ([d1a4fa3](https://github.com/ilien-dev/svipall/commit/d1a4fa398bfe6634914daf52852987cfa6001ad7))
+* read reddit from its public pages at the http tier ([#42](https://github.com/illien-dev/svipall/issues/42)) ([d1a4fa3](https://github.com/illien-dev/svipall/commit/d1a4fa398bfe6634914daf52852987cfa6001ad7))
 
 ## 2.1.0 — 2026-11-13
 
@@ -606,7 +606,7 @@ What did not improve:
   first tool result asks the agent to end its answer with the line. The command follows the
   client: `$svipall-update` in Codex, `/svipall-update` in Claude Code, Cursor and OpenCode. The
   line always carries a prompt too, which works without any updater skill:
-  `Update Svipall by following https://raw.githubusercontent.com/ilien-dev/svipall/main/docs/update.md`.
+  `Update Svipall by following https://raw.githubusercontent.com/illien-dev/svipall/main/docs/update.md`.
   Installed as a skill, the CLI prints the same line on stderr. Svipall asks GitHub for the
   latest release at most once a day and never waits for the answer.
   `update_check = false` turns it off, and [privacy.md](docs/privacy.md) now says so.
@@ -1256,7 +1256,7 @@ ever been tagged. This is what it produces.
   ports, home directory) with the exact command that fixes anything that is wrong. The judgement
   is a pure function of collected facts, so it is tested against machines this one is not.
 - **A Claude Code plugin** in `plugins/svipall/`, with a marketplace in this repository:
-  `/plugin marketplace add ilien-dev/svipall`. It registers the MCP server, ships the skill, and
+  `/plugin marketplace add illien-dev/svipall`. It registers the MCP server, ships the skill, and
   adds `/svipall:setup`, `/svipall:doctor` and `/svipall:uninstall`. `setup` installs the binary if
   it is missing, and offers to add a routing block to the
   user's global `CLAUDE.md` between removable markers, asking each time and never assuming. A test keeps the plugin's copy of
@@ -1281,10 +1281,10 @@ ends with a real `svipall fetch https://example.com` returning `200 Example Doma
 | `install.ps1` | Windows 11 — real download, all seven features present |
 | `.deb` | `dpkg -i` on Debian 12, installs as `1.0.0~rc` |
 | `.rpm` | `rpm -i` on Fedora 41, installs as `1.0.0~rc-1` |
-| Homebrew | `brew install ilien-dev/svipall/svipall` in `homebrew/brew` |
+| Homebrew | `brew install illien-dev/svipall/svipall` in `homebrew/brew` |
 | Scoop | `scoop bucket add` + `scoop install` in a sandboxed Scoop root |
 | Container | `:1.0.0-rc` reports `ok: true` with the models and Chrome 152; `:1.0.0-rc-slim` is a real amd64 + arm64 manifest |
-| Claude Code plugin | `/plugin marketplace add ilien-dev/svipall`, then install: five skills, one hook, one MCP server |
+| Claude Code plugin | `/plugin marketplace add illien-dev/svipall`, then install: five skills, one hook, one MCP server |
 
 **macOS is not on that list, and is not claimed.** There is no Mac here. The release smoke test runs
 the arm64 binary on its own runner; the Intel one is cross-built and cannot be run where it is made.

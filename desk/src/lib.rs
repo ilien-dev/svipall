@@ -5,7 +5,7 @@
 //! it closes; with the quit mode `explicit` the app keeps running in the tray meanwhile.
 
 /// The app id: Storage, notifications, the single-instance lock and the login item use it.
-pub const APP_ID: &str = "dev.ilien.svipall.desk";
+pub const APP_ID: &str = "dev.illien.svipall.desk";
 
 use login::{launch_at_login, set_launch_at_login};
 

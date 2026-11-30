@@ -122,7 +122,7 @@ onnx-read = ["dep:ort", "onnx"]
 # svipall can keep a Chrome for Testing of its own. `svipall doctor` says which case you are in.
 [package.metadata.deb]
 name = "svipall"
-maintainer = "ilien <code@ilien.dev>"
+maintainer = "illien <code@illien.dev>"
 copyright = "Copyright the svipall authors"
 license-file = ["../../LICENSE", "0"]
 extended-description = """\

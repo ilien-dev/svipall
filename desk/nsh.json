@@ -1,6 +1,6 @@
 {
   "name": "Svipall Desk",
-  "id": "dev.ilien.svipall.desk",
+  "id": "dev.illien.svipall.desk",
   "version": "0.1.0",
   "build": 1,
   "rust": ".",

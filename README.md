@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://svipall.ilien.dev">Website</a> ·
+  <a href="https://svipall.illien.dev">Website</a> ·
   <a href="#what-your-ai-can-do-with-it">What it does</a> ·
   <a href="#read-tiktok-youtube-reddit-and-pdfs">TikTok, YouTube, Reddit</a> ·
   <a href="#how-it-gets-past-a-wall">How</a> ·
@@ -242,7 +242,7 @@ The full list is in [docs/limits.md](docs/limits.md).
 AGPL-3.0, see [LICENSE](LICENSE); the extraction engine is MIT or Apache-2.0
 ([NOTICE](NOTICE)). The Svipall name and logo are trademarks, not covered by the licence: a
 modified version you share takes another name. The technical documentation starts at
-[docs/README.md](docs/README.md), and at [svipall.ilien.dev/docs](https://svipall.ilien.dev/docs/).
+[docs/README.md](docs/README.md), and at [svipall.illien.dev/docs](https://svipall.illien.dev/docs/).
 
 
 <p align="center">

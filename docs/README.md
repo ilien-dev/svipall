@@ -1,7 +1,7 @@
 # Svipall documentation
 
 The technical side of Svipall: how to install it, what each part does, the numbers behind it and how
-it is built. This page is also the index of the docs site at https://svipall.ilien.dev/docs/, and
+it is built. This page is also the index of the docs site at https://svipall.illien.dev/docs/, and
 only the pages linked below are published there.
 
 ## Start here

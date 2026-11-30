@@ -22,7 +22,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The name, written once here and asserted everywhere else.
-const SERVER_NAME: &str = "dev.ilien.svipall/mcp";
+const SERVER_NAME: &str = "dev.illien.svipall/mcp";
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -83,11 +83,11 @@ fn the_server_name_is_the_one_the_dns_record_authorises() {
         "the name is immutable once published and the registry cannot unpublish it. Changing it \
          here does not rename the server, it creates a second one"
     );
-    // DNS auth over ilien.dev grants `dev.ilien.*`; HTTP auth (`.well-known`) grants only the bare
+    // DNS auth over illien.dev grants `dev.illien.*`; HTTP auth (`.well-known`) grants only the bare
     // domain, so this name is unreachable that way. Keep the two in step.
     assert!(
-        SERVER_NAME.starts_with("dev.ilien."),
-        "this name needs DNS authentication over ilien.dev"
+        SERVER_NAME.starts_with("dev.illien."),
+        "this name needs DNS authentication over illien.dev"
     );
     let (namespace, _) = SERVER_NAME
         .split_once('/')

@@ -2,7 +2,7 @@
 
 Version 1.0 — effective for every contribution merged from Svipall 1.0.6 onwards.
 
-"Maintainer" means ilien <code@ilien.dev>, the copyright holder of Svipall. "You" means the
+"Maintainer" means illien <code@illien.dev>, the copyright holder of Svipall. "You" means the
 person, or the legal entity on whose behalf that person acts, submitting a Contribution.
 "Contribution" means any work of authorship — code, tests, fixtures, documentation, benchmarks or
 configuration — that You intentionally submit to this repository for inclusion, by pull request,

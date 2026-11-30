@@ -42,7 +42,7 @@ USER svipall
 # How the MCP Registry proves this image is ours: it reads this annotation off the published
 # manifest and compares it to `name` in server.json. Both flavours carry it, because both are
 # published under the same repository and either tag may end up in server.json.
-LABEL io.modelcontextprotocol.server.name="dev.ilien.svipall/mcp"
+LABEL io.modelcontextprotocol.server.name="dev.illien.svipall/mcp"
 VOLUME ["/data"]
 # 8787 is the dashboard and solver API; 8788 is the REST API, which stays off unless
 # SVIPALL_REST_PORT says otherwise.
