@@ -1,7 +1,7 @@
 //! The Update screen: installed against available, what will close, how the user is told.
 //!
-//! "Update now" does not run the installer yet: it shows the command the CLI gave for this
-//! install channel, to run by hand. A later phase wires it.
+//! "Update now" runs `svipall update` for the binary and the skills copied by hand, and Claude
+//! Code's `plugin update` for its plugin. The command the CLI gave stays on screen to run by hand.
 
 use nsh_core::LineHeight;
 use nsh_core::prelude::*;
@@ -246,12 +246,6 @@ fn install(s: State, r: &crate::update::Report) -> View {
     let command = r.install_command.clone();
     let to_copy = command.clone();
     let url = r.release_url.clone();
-    // Only skills behind: nothing closes, and the command is `svipall update`.
-    let stub = if r.update_available {
-        t!("update.stub_body")
-    } else {
-        t!("update.stub_skills")
-    };
     panel()
         .p(px(18.0))
         .gap(px(12.0))
@@ -316,24 +310,48 @@ fn install(s: State, r: &crate::update::Report) -> View {
             let note = r.note.clone().unwrap_or_default();
             move || text(note.clone()).text_size(px(13.0)).text_color(TX2)
         }))
-        .child(when(
-            move || s.show_command.get(),
-            move || {
-                view()
-                    .gap(px(6.0))
-                    .p(px(12.0))
-                    .rounded(px(10.0))
-                    .border_1()
-                    .border_dashed()
-                    .border_color(RED)
-                    .child(red_cap(t!("update.stub_cap")))
-                    .child(
-                        text(stub.clone())
-                            .text_size(px(13.0))
-                            .line_height(LineHeight::Multiple(1.5)),
-                    )
-            },
-        ))
+        .child(dynamic(move || outcome(s)))
+}
+
+/// What `Update now` is doing, did, or why it stopped.
+fn outcome(s: State) -> Option<View> {
+    let (title, lines, failed) = if s.updating.get() {
+        (t!("update.running"), vec![t!("update.running_body")], false)
+    } else {
+        match s.applied.get()? {
+            Ok(done) => {
+                let mut lines = Vec::new();
+                if let Some(version) = done.version {
+                    lines.push(t!("update.done_version", version = version));
+                }
+                if done.plugin {
+                    lines.push(t!("update.done_plugin"));
+                }
+                lines.push(t!("update.done_restart"));
+                (t!("update.done_cap"), lines, false)
+            }
+            Err(e) => (
+                t!("update.failed_cap"),
+                vec![e, t!("update.failed_body")],
+                true,
+            ),
+        }
+    };
+    Some(
+        view()
+            .role(AccessibilityRole::Alert)
+            .gap(px(6.0))
+            .p(px(12.0))
+            .rounded(px(10.0))
+            .border_1()
+            .border_color(if failed { RED } else { LN2 })
+            .child(if failed { red_cap(title) } else { cap(title) })
+            .children(lines.into_iter().map(|line| {
+                text(line)
+                    .text_size(px(13.0))
+                    .line_height(LineHeight::Multiple(1.5))
+            })),
+    )
 }
 
 /// How the app tells the user about new versions.
@@ -386,7 +404,16 @@ fn actions(s: State, r: &crate::update::Report) -> impl IntoElement {
             s.screen.set(Screen::Traffic);
         }))
         .child(when(r.needs_update(), move || {
-            primary(t!("update.now"), move || s.show_command.set(true))
+            primary(
+                move || {
+                    if s.updating.get() {
+                        t!("update.running")
+                    } else {
+                        t!("update.now")
+                    }
+                },
+                move || s.update_now(),
+            )
         }))
 }
 
@@ -397,11 +424,7 @@ fn harnesses(r: &crate::update::Report) -> View {
     if r.update_available {
         will.push(t!("update.executable"));
     }
-    will.extend(
-        r.behind()
-            .filter(|i| !i.is_plugin())
-            .map(|i| i.harness.clone()),
-    );
+    will.extend(r.behind().map(|i| i.harness.clone()));
     let summary = if will.is_empty() {
         t!("update.none_behind")
     } else {

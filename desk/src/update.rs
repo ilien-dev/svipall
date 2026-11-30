@@ -134,6 +134,104 @@ fn check_with(cli: &Path) -> Result<Report, String> {
     })
 }
 
+/// What `Update now` runs: the CLI for the binary and the skills copied by hand, Claude Code for
+/// its plugin, which it keeps in its own cache.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Plan {
+    pub cli: bool,
+    pub plugin: bool,
+}
+
+pub fn plan(r: &Report) -> Plan {
+    Plan {
+        cli: r.update_available || r.behind().any(|i| !i.is_plugin()),
+        plugin: r.behind().any(Installation::is_plugin),
+    }
+}
+
+/// What `Update now` did.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Applied {
+    /// The version the binary runs now, when the CLI ran.
+    pub version: Option<String>,
+    pub plugin: bool,
+}
+
+/// Runs the plan. Blocks for as long as the release installer takes; nothing has to be closed
+/// first, since the installer moves a running executable aside.
+pub fn apply(plan: Plan) -> Result<Applied, String> {
+    let mut done = Applied::default();
+    if plan.cli {
+        let cli = find_cli()
+            .ok_or_else(|| "svipall not found next to this app or on PATH".to_string())?;
+        let out = quiet(Command::new(&cli).arg("update"))
+            .output()
+            .map_err(|e| format!("{}: {e}", cli.display()))?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        done.version = Some(read_update(&text).map_err(|e| {
+            let err = String::from_utf8_lossy(&out.stderr);
+            err.lines()
+                .find(|l| !l.trim().is_empty())
+                .map_or(e, str::to_string)
+        })?);
+    }
+    if plan.plugin {
+        update_plugin()?;
+        done.plugin = true;
+    }
+    Ok(done)
+}
+
+/// The version `svipall update` left installed, or why it installed nothing.
+fn read_update(text: &str) -> Result<String, String> {
+    let start = text.find('{').ok_or("svipall update printed no report")?;
+    let end = text.rfind('}').ok_or("svipall update printed no report")?;
+    let v: serde_json::Value =
+        serde_json::from_str(&text[start..=end]).map_err(|e| format!("svipall update: {e}"))?;
+    let refused =
+        v["update_available"].as_bool() == Some(true) && v["installed"].as_bool() != Some(true);
+    if refused {
+        return Err(v["note"]
+            .as_str()
+            .unwrap_or("svipall update did not install the new version")
+            .to_string());
+    }
+    v["current"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| "svipall update printed no version".to_string())
+}
+
+/// Claude Code's own `plugin` commands: refresh the marketplace, then the plugin.
+fn update_plugin() -> Result<(), String> {
+    let claude = find_on_path(if cfg!(windows) { "claude.exe" } else { "claude" })
+        .ok_or("Claude Code's claude command is not on PATH: run /plugin update svipall@svipall in Claude Code")?;
+    for args in [
+        &["plugin", "marketplace", "update", "svipall"][..],
+        &["plugin", "update", "svipall@svipall"][..],
+    ] {
+        let out = quiet(Command::new(&claude).args(args))
+            .output()
+            .map_err(|e| format!("{}: {e}", claude.display()))?;
+        if !out.status.success() {
+            let text = String::from_utf8_lossy(&out.stderr).to_string()
+                + &String::from_utf8_lossy(&out.stdout);
+            let first = text
+                .lines()
+                .find(|l| !l.trim().is_empty())
+                .unwrap_or("failed");
+            return Err(format!("claude {}: {first}", args.join(" ")));
+        }
+    }
+    Ok(())
+}
+
+fn find_on_path(name: &str) -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|dir| dir.join(name))
+        .find(|p| p.is_file())
+}
+
 /// The JSON object in the output; anything printed around it is ignored.
 fn parse(text: &str) -> Option<Report> {
     let start = text.find('{')?;
@@ -239,6 +337,64 @@ mod tests {
         .unwrap();
         assert_eq!(old.installations[0].outdated, None);
         assert!(!old.needs_update());
+    }
+
+    fn report(text: &str) -> Report {
+        parse(text).unwrap()
+    }
+
+    #[test]
+    fn update_now_runs_the_cli_for_the_binary_and_for_skills_copied_by_hand() {
+        let newer = report(
+            r#"{"current":"2.9.0","latest":"2.11.0","update_available":true,
+              "installations":[{"harness":"Claude Code","kind":"plugin","version":"2.9.0","outdated":true}]}"#,
+        );
+        assert_eq!(
+            plan(&newer),
+            Plan {
+                cli: true,
+                plugin: true
+            }
+        );
+        let skills = report(
+            r#"{"current":"2.11.0","latest":"2.11.0","update_available":false,
+              "installations":[{"harness":"Codex","kind":"cli + skill","outdated":true},
+                               {"harness":"Claude Code","kind":"plugin","version":"2.11.0","outdated":false}]}"#,
+        );
+        assert_eq!(
+            plan(&skills),
+            Plan {
+                cli: true,
+                plugin: false
+            }
+        );
+        let plugin = report(
+            r#"{"current":"2.11.0","latest":"2.11.0","update_available":false,
+              "installations":[{"harness":"Claude Code","kind":"plugin","version":"2.9.0","outdated":true}]}"#,
+        );
+        assert_eq!(
+            plan(&plugin),
+            Plan {
+                cli: false,
+                plugin: true
+            }
+        );
+    }
+
+    #[test]
+    fn the_cli_update_is_read_as_installed_or_as_the_reason_it_was_not() {
+        let done = r#"{"current":"2.11.0","latest":"2.11.0","update_available":false,"installed":true,
+            "note":"Close every session that uses Svipall and open it again."}"#;
+        assert_eq!(read_update(done), Ok("2.11.0".to_string()));
+        let skills_only = r#"{"current":"2.11.0","latest":"2.11.0","update_available":false,"skills_refreshed":["~/.codex/skills/svipall"]}"#;
+        assert_eq!(read_update(skills_only), Ok("2.11.0".to_string()));
+        let refused = r#"{"current":"2.9.0","latest":"2.11.0","update_available":true,"installed":false,
+            "note":"This installation belongs to the Npm channel. Run install_command."}"#;
+        assert_eq!(
+            read_update(refused),
+            Err("This installation belongs to the Npm channel. Run install_command.".to_string())
+        );
+        assert!(read_update("svipall: error: offline").is_err());
     }
 
     #[test]

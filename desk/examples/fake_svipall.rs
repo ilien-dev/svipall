@@ -6,7 +6,8 @@
 //! ```
 //!
 //! It answers `setup --detect`, `setup --harness <id> [--method <m>]` (after a second, changing
-//! nothing), `update --check` (a newer 2.8.0 with `FAKE_SVIPALL_UPDATE=1`; Codex's skill always behind) and `serve` (listens on 8788 and writes `$SVIPALL_HOME/api_key`; it
+//! nothing), `update --check` (a newer 2.8.0 with `FAKE_SVIPALL_UPDATE=1`; Codex's skill always behind),
+//! `update` (after two seconds, 2.8.0 installed, changing nothing) and `serve` (listens on 8788 and writes `$SVIPALL_HOME/api_key`; it
 //! refuses to run `serve` without `SVIPALL_HOME`, so it cannot touch a real key).
 
 use std::io::Write;
@@ -68,6 +69,12 @@ fn main() {
             println!(
                 r#"{{"current":"2.7.0","latest":"{}","update_available":{newer},"channel":"installer","install_command":"","release_url":"","installations":[{installs}]}}"#,
                 if newer { "2.8.0" } else { "2.7.0" },
+            );
+        }
+        ["update"] => {
+            std::thread::sleep(Duration::from_secs(2));
+            println!(
+                r#"{{"current":"2.8.0","latest":"2.8.0","update_available":false,"installed":true,"skills_refreshed":[]}}"#
             );
         }
         ["serve", ..] => serve(),
