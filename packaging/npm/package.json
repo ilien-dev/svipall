@@ -1,6 +1,6 @@
 {
   "name": "svipall",
-  "version": "2.11.0",
+  "version": "2.12.0",
   "description": "Local-first web search, web scraping and captcha MCP server for AI agents, reading TikTok, YouTube, Reddit and PDFs too. Downloads the release build for your platform.",
   "mcpName": "dev.illien.svipall/mcp",
   "license": "AGPL-3.0-only",

@@ -3,7 +3,7 @@
   "name": "dev.illien.svipall/mcp",
   "title": "Svipall",
   "description": "Web search and web scraping MCP: pages past bot walls, TikTok, YouTube, Reddit, PDFs, no API key",
-  "version": "2.11.0",
+  "version": "2.12.0",
   "websiteUrl": "https://github.com/illien-dev/svipall",
   "repository": {
     "url": "https://github.com/illien-dev/svipall",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "svipall",
-      "version": "2.11.0",
+      "version": "2.12.0",
       "runtimeHint": "npx",
       "runtimeArguments": [
         { "type": "named", "name": "--yes" },
@@ -26,7 +26,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/illien-dev/svipall:2.11.0",
+      "identifier": "ghcr.io/illien-dev/svipall:2.12.0",
       "runtimeHint": "docker",
       "runtimeArguments": [
         { "type": "named", "name": "--rm" },
@@ -39,7 +39,7 @@
       "registryType": "cargo",
       "registryBaseUrl": "https://crates.io",
       "identifier": "svipall",
-      "version": "2.11.0",
+      "version": "2.12.0",
       "transport": { "type": "stdio" }
     }
   ]
