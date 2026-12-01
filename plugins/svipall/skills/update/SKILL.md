@@ -22,8 +22,8 @@ If `installed` is false and `update_available` is still true, `note` says why:
 
 - Another channel (Homebrew, Scoop, Cargo, npm, container): run `install_command`, then
   `svipall update` once more.
-- Windows: the running executable cannot replace itself. Ask the user to close every harness
-  running `svipall-mcp`, run `install_command` in PowerShell, then `svipall update` once more.
+- Windows, on a binary from before the fix: `note` says it cannot replace itself. Run
+  `install_command` in PowerShell, then `svipall update` once more. Nothing has to be closed.
 - `channel` is `unknown`: stop and say where the executable lives; never put a second copy on
   `PATH`.
 

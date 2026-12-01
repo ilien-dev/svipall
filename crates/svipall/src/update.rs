@@ -210,24 +210,14 @@ pub async fn run(install: bool) -> Result<serde_json::Value> {
     }
     if !report.update_available {
         // Nothing newer, but a skill copied by hand may still be older than this binary: that
-        // is how a Windows update, which the PowerShell command finished, gets its skills.
+        // is how an update another channel finished gets its skills.
         let refreshed = refresh_skill_copies(&report.current).await;
         let mut value = serde_json::to_value(report).context("serializing update report")?;
         value["skills_refreshed"] = serde_json::json!(refreshed);
         return Ok(value);
     }
-    if report.channel != InstallChannel::Installer {
-        report.note = Some(format!(
-            "This installation belongs to the {:?} channel. Run install_command; Svipall will not create a second installation. Then run `svipall update` once more to refresh the skills.",
-            report.channel
-        ));
-        return serde_json::to_value(report).context("serializing update report");
-    }
-    if cfg!(windows) {
-        report.note = Some(
-            "Windows cannot replace the svipall.exe process that is running this command. Close every harness using svipall-mcp, run install_command in PowerShell, then `svipall update` once more to refresh the skills; no files were changed by this command."
-                .into(),
-        );
+    if let Some(note) = refusal(report.channel) {
+        report.note = Some(note);
         return serde_json::to_value(report).context("serializing update report");
     }
 
@@ -240,6 +230,17 @@ pub async fn run(install: bool) -> Result<serde_json::Value> {
     let mut value = serde_json::to_value(report).context("serializing update report")?;
     value["skills_refreshed"] = serde_json::json!(refreshed);
     Ok(value)
+}
+
+/// Why `svipall update` leaves this channel's binaries alone, or `None` when it installs them
+/// itself. The installer replaces a running `svipall.exe` on Windows too: `install.ps1` moves the
+/// locked file aside and writes the new one in its place.
+pub fn refusal(channel: InstallChannel) -> Option<String> {
+    (channel != InstallChannel::Installer).then(|| {
+        format!(
+            "This installation belongs to the {channel:?} channel. Run install_command; Svipall will not create a second installation. Then run `svipall update` once more to refresh the skills."
+        )
+    })
 }
 
 async fn install_release(report: &UpdateReport) -> Result<()> {
