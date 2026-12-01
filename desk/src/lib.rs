@@ -109,7 +109,10 @@ pub struct State {
     pub toast_closed: Signal<bool>,
     pub launch_at_login: Signal<bool>,
     pub login_error: Signal<Option<String>>,
-    pub show_command: Signal<bool>,
+    /// `Update now` is running.
+    pub updating: Signal<bool>,
+    /// What the last `Update now` did, or why it stopped.
+    pub applied: Signal<Option<Result<update::Applied, String>>>,
     /// The Set up screen: the first install, the harnesses and their installs.
     pub setup: Signal<setup::Model>,
     /// The local REST API, as last read.
@@ -251,6 +254,30 @@ impl State {
             if !shown.await {
                 log::warn!("the system did not take the update notification");
             }
+        });
+    }
+
+    /// Runs what the report says is behind, then checks again. Nothing is closed: a running
+    /// svipall keeps the old build until its harness restarts.
+    pub fn update_now(&self) {
+        let Some(r) = self.report.get_untracked() else {
+            return;
+        };
+        if self.updating.get_untracked() {
+            return;
+        }
+        let s = *self;
+        let plan = update::plan(&r);
+        s.updating.set(true);
+        s.applied.set(None);
+        self.bg(async move {
+            let result = blocking(move || update::apply(plan))
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
+            s.updating.set(false);
+            s.applied.set(Some(result));
+            s.check_updates();
+            s.refresh_processes();
         });
     }
 
@@ -477,7 +504,8 @@ pub fn App() -> impl IntoElement {
         toast_closed: signal(false),
         launch_at_login: signal(false),
         login_error: signal(None),
-        show_command: signal(false),
+        updating: signal(false),
+        applied: signal(None),
         setup: signal(setup::Model::default()),
         rest: signal(None),
         rest_error: signal(None),
